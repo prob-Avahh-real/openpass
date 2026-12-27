@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpass.local/specs/vault.schema.json",
+  "title": "OpenPass Vault Schema v1",
+  "description": "Normative JSON Schema strictly aligned with finalized docs/VAULT-FORMAT.md (v1). Validates either an encrypted VaultEnvelope (.opvault) or a decrypted VaultPayload via root oneOf, or reference #/$defs/VaultEnvelope and #/$defs/VaultPayload directly.",
+  "oneOf": [
+    { "$ref": "#/$defs/VaultEnvelope" },
+    { "$ref": "#/$defs/VaultPayload" }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "UtcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "Base64": {
+      "type": "string",
+      "minLength": 4,
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "KdfParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "version", "memory_kib", "iterations", "parallelism", "salt"],
+      "properties": {
+        "algorithm": {
+          "const": "argon2id"
+        },
+        "version": {
+          "type": "integer",
+          "const": 19,
+          "description": "Argon2 version 0x13 (19)."
+        },
+        "memory_kib": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 1048576,
+          "description": "Memory cost in KiB. Production default: 65536 (64 MiB). Lower values allowed only in test vectors."
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Time cost (passes). Production default: 3."
+        },
+        "parallelism": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Lanes / threads. Production WASM-friendly default: 1."
+        },
+        "salt": {
+          "$ref": "#/$defs/Base64",
+          "description": "16-byte random salt encoded as standard Base64 (RFC 4648 §4)."
+        }
+      }
+    },
+    "CipherParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "nonce"],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "enum": ["xchacha20-poly1305", "aes-256-gcm"]
+        },
+        "nonce": {
+          "$ref": "#/$defs/Base64",
+          "description": "Fresh random nonce per save, standard Base64 (24 bytes for xchacha20-poly1305, 12 bytes for aes-256-gcm)."
+        }
+      }
+    },
+    "VaultEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "version",
+        "vault_id",
+        "revision",
+        "updated_at",
+        "kdf",
+        "cipher",
+        "ciphertext"
+      ],
+      "properties": {
+        "format": {
+          "const": "openpass.vault"
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "vault_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monotonically increasing revision counter; bound into EnvelopeAAD."
+        },
+        "updated_at": {
+          "$ref": "#/$defs/UtcTimestamp",
+          "description": "UTC timestamp of this envelope write; bound into EnvelopeAAD."
+        },
+        "kdf": {
+          "$ref": "#/$defs/KdfParams"
+        },
+        "cipher": {
+          "$ref": "#/$defs/CipherParams"
+        },
+        "ciphertext": {
+          "$ref": "#/$defs/Base64",
+          "description": "AEAD ciphertext || 16-byte tag of UTF-8 VaultPayload JSON, standard Base64."
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional Emergency Kit wrapped VaultKey metadata.",
+          "required": ["key_id", "nonce", "wrapped_key"],
+          "properties": {
+            "key_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "nonce": { "$ref": "#/$defs/Base64" },
+            "wrapped_key": { "$ref": "#/$defs/Base64" }
+          }
+        }
+      }
+    },
+    "Folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "updated_at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updated_at": { "$ref": "#/$defs/UtcTimestamp" },
+        "deleted_at": {
+          "oneOf": [{ "$ref": "#/$defs/UtcTimestamp" }, { "type": "null" }]
+        }
+      }
+    },
+    "LoginUrl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "match": {
+          "type": "string",
+          "enum": ["domain", "host", "exact", "starts_with", "never"],
+          "default": "domain"
+        }
+      }
+    },
+    "PasswordHistoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["password", "changed_at"],
+      "properties": {
+        "password": { "type": "string" },
+        "changed_at": { "$ref": "#/$defs/UtcTimestamp" }
+      }
+    },
+    "LoginData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "username": { "type": "string", "maxLength": 512 },
+        "email": { "type": "string", "maxLength": 512 },
+        "password": { "type": "string", "maxLength": 4096 },
+        "urls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LoginUrl" }
+        },
+        "password_history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PasswordHistoryEntry" }
+        }
+      }
+    },
+    "TotpConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["secret"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["totp", "hotp"],
+          "default": "totp"
+        },
+        "secret": {
+          "type": "string",
+          "minLength": 8,
+          "pattern": "^[A-Z2-7]+=*$",
+          "description": "Normalized uppercase Base32 secret (whitespace stripped)."
+        },
+        "issuer": { "type": "string", "maxLength": 256 },
+        "account": { "type": "string", "maxLength": 256 },
+        "algorithm": {
+          "type": "string",
+          "enum": ["SHA1", "SHA256", "SHA512"],
+          "default": "SHA1"
+        },
+        "digits": {
+          "type": "integer",
+          "enum": [6, 7, 8],
+          "default": 6
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300,
+          "default": 30
+        },
+        "counter": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "NoteData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content"],
+      "properties": {
+        "content": { "type": "string" }
+      }
+    },
+    "CardData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "holder_name": { "type": "string", "maxLength": 256 },
+        "number": { "type": "string", "maxLength": 32 },
+        "brand": { "type": "string", "maxLength": 64 },
+        "exp_month": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "exp_year": { "type": "integer", "minimum": 2000, "maximum": 2200 },
+        "cvv": { "type": "string", "maxLength": 8 }
+      }
+    },
+    "IdentityData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "full_name": { "type": "string", "maxLength": 256 },
+        "email": { "type": "string", "maxLength": 512 },
+        "phone": { "type": "string", "maxLength": 64 },
+        "address": { "type": "string", "maxLength": 1024 },
+        "company": { "type": "string", "maxLength": 256 }
+      }
+    },
+    "SshKeyData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "public_key": { "type": "string" },
+        "private_key": { "type": "string" },
+        "fingerprint": { "type": "string", "maxLength": 256 },
+        "passphrase": { "type": "string", "maxLength": 1024 }
+      }
+    },
+    "CustomField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "value", "kind"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "value": { "type": "string", "maxLength": 4096 },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "hidden", "url", "email"]
+        }
+      }
+    },
+    "VaultItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "title", "created_at", "updated_at", "version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Uuid" },
+        "type": {
+          "type": "string",
+          "enum": ["login", "totp", "note", "card", "identity", "ssh_key"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "folder_id": {
+          "oneOf": [{ "$ref": "#/$defs/Uuid" }, { "type": "null" }]
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "uniqueItems": true
+        },
+        "favorite": {
+          "type": "boolean",
+          "default": false
+        },
+        "created_at": { "$ref": "#/$defs/UtcTimestamp" },
+        "updated_at": { "$ref": "#/$defs/UtcTimestamp" },
+        "deleted_at": {
+          "oneOf": [{ "$ref": "#/$defs/UtcTimestamp" }, { "type": "null" }]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "login": { "$ref": "#/$defs/LoginData" },
+        "totp": { "$ref": "#/$defs/TotpConfig" },
+        "note": { "$ref": "#/$defs/NoteData" },
+        "card": { "$ref": "#/$defs/CardData" },
+        "identity": { "$ref": "#/$defs/IdentityData" },
+        "ssh_key": { "$ref": "#/$defs/SshKeyData" },
+        "custom_fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CustomField" }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "VaultPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "vault_id", "name", "created_at", "updated_at", "items"],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "vault_id": { "$ref": "#/$defs/Uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "created_at": { "$ref": "#/$defs/UtcTimestamp" },
+        "updated_at": { "$ref": "#/$defs/UtcTimestamp" },
+        "folders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Folder" },
+          "default": []
+        },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/VaultItem" }
+        }
+      }
+    }
+  }
+}

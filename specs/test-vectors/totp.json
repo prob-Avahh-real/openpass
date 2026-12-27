@@ -1,0 +1,350 @@
+{
+  "spec": "OpenPass v1 TOTP (RFC 6238), HOTP (RFC 4226) & otpauth:// URI Golden Test Vectors",
+  "rfc6238_totp": [
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 59,
+      "time_step": 1,
+      "expected_8_digits": "94287082",
+      "expected_6_digits": "287082"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 1111111109,
+      "time_step": 37037036,
+      "expected_8_digits": "07081804",
+      "expected_6_digits": "081804"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 1111111111,
+      "time_step": 37037037,
+      "expected_8_digits": "14050471",
+      "expected_6_digits": "050471"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 1234567890,
+      "time_step": 41152263,
+      "expected_8_digits": "89005924",
+      "expected_6_digits": "005924"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 2000000000,
+      "time_step": 66666666,
+      "expected_8_digits": "69279037",
+      "expected_6_digits": "279037"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "period": 30,
+      "unix_time": 20000000000,
+      "time_step": 666666666,
+      "expected_8_digits": "65353130",
+      "expected_6_digits": "353130"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 59,
+      "time_step": 1,
+      "expected_8_digits": "46119246",
+      "expected_6_digits": "119246"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 1111111109,
+      "time_step": 37037036,
+      "expected_8_digits": "68084774",
+      "expected_6_digits": "084774"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 1111111111,
+      "time_step": 37037037,
+      "expected_8_digits": "67062674",
+      "expected_6_digits": "062674"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 1234567890,
+      "time_step": 41152263,
+      "expected_8_digits": "91819424",
+      "expected_6_digits": "819424"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 2000000000,
+      "time_step": 66666666,
+      "expected_8_digits": "90698825",
+      "expected_6_digits": "698825"
+    },
+    {
+      "algorithm": "SHA256",
+      "secret_ascii": "12345678901234567890123456789012",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA",
+      "period": 30,
+      "unix_time": 20000000000,
+      "time_step": 666666666,
+      "expected_8_digits": "77737706",
+      "expected_6_digits": "737706"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 59,
+      "time_step": 1,
+      "expected_8_digits": "90693936",
+      "expected_6_digits": "693936"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 1111111109,
+      "time_step": 37037036,
+      "expected_8_digits": "25091201",
+      "expected_6_digits": "091201"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 1111111111,
+      "time_step": 37037037,
+      "expected_8_digits": "99943326",
+      "expected_6_digits": "943326"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 1234567890,
+      "time_step": 41152263,
+      "expected_8_digits": "93441116",
+      "expected_6_digits": "441116"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 2000000000,
+      "time_step": 66666666,
+      "expected_8_digits": "38618901",
+      "expected_6_digits": "618901"
+    },
+    {
+      "algorithm": "SHA512",
+      "secret_ascii": "1234567890123456789012345678901234567890123456789012345678901234",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA",
+      "period": 30,
+      "unix_time": 20000000000,
+      "time_step": 666666666,
+      "expected_8_digits": "47863826",
+      "expected_6_digits": "863826"
+    }
+  ],
+  "rfc4226_hotp": [
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 0,
+      "digits": 6,
+      "expected_code": "755224"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 1,
+      "digits": 6,
+      "expected_code": "287082"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 2,
+      "digits": 6,
+      "expected_code": "359152"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 3,
+      "digits": 6,
+      "expected_code": "969429"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 4,
+      "digits": 6,
+      "expected_code": "338314"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 5,
+      "digits": 6,
+      "expected_code": "254676"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 6,
+      "digits": 6,
+      "expected_code": "287922"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 7,
+      "digits": 6,
+      "expected_code": "162583"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 8,
+      "digits": 6,
+      "expected_code": "399871"
+    },
+    {
+      "algorithm": "SHA1",
+      "secret_ascii": "12345678901234567890",
+      "secret_base32": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "counter": 9,
+      "digits": 6,
+      "expected_code": "520489"
+    }
+  ],
+  "otpauth_uri_cases": [
+    {
+      "id": "standard-google-auth",
+      "uri": "otpauth://totp/GitHub:alice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub",
+      "expected": {
+        "type": "totp",
+        "issuer": "GitHub",
+        "account": "alice@example.com",
+        "secret": "JBSWY3DPEHPK3PXP",
+        "algorithm": "SHA1",
+        "digits": 6,
+        "period": 30
+      },
+      "unix_time": 1735275600,
+      "expected_code": "351245"
+    },
+    {
+      "id": "lowercase-padded-spaces-sha256-8digits-60s",
+      "uri": "otpauth://totp/Acme%20Corp:ops%2Bprod%40acme.io?secret=jbsw%20y3dp%20ehpk%203pxp====&issuer=Acme%20Corp&algorithm=SHA256&digits=8&period=60",
+      "expected": {
+        "type": "totp",
+        "issuer": "Acme Corp",
+        "account": "ops+prod@acme.io",
+        "secret": "JBSWY3DPEHPK3PXP",
+        "algorithm": "SHA256",
+        "digits": 8,
+        "period": 60
+      },
+      "unix_time": 1735275600,
+      "expected_code": "07313683"
+    },
+    {
+      "id": "issuer-only-in-label-no-query-issuer",
+      "uri": "otpauth://totp/Cloudflare:admin@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "expected": {
+        "type": "totp",
+        "issuer": "Cloudflare",
+        "account": "admin@example.com",
+        "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        "algorithm": "SHA1",
+        "digits": 6,
+        "period": 30
+      },
+      "unix_time": 1735275600,
+      "expected_code": "762190"
+    },
+    {
+      "id": "hotp-with-counter",
+      "uri": "otpauth://hotp/HardwareKey:user@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=HardwareKey&counter=5",
+      "expected": {
+        "type": "hotp",
+        "issuer": "HardwareKey",
+        "account": "user@example.com",
+        "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        "algorithm": "SHA1",
+        "digits": 6,
+        "counter": 5
+      },
+      "expected_code": "254676"
+    }
+  ],
+  "otpauth_negative_cases": [
+    {
+      "id": "missing-secret",
+      "uri": "otpauth://totp/GitHub:alice@example.com?issuer=GitHub",
+      "must_fail": true
+    },
+    {
+      "id": "invalid-base32",
+      "uri": "otpauth://totp/GitHub:alice@example.com?secret=NOT!BASE32*0189",
+      "must_fail": true
+    },
+    {
+      "id": "unsupported-scheme",
+      "uri": "https://example.com/totp?secret=JBSWY3DPEHPK3PXP",
+      "must_fail": true
+    },
+    {
+      "id": "zero-period",
+      "uri": "otpauth://totp/GitHub:alice@example.com?secret=JBSWY3DPEHPK3PXP&period=0",
+      "must_fail": true
+    }
+  ]
+}

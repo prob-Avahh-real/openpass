@@ -1,0 +1,20 @@
+{
+  "name": "@openpass/importers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lossless importers and exporters for OpenPass (1Password .1pux/CSV, Bitwarden JSON, Authy & otpauth://)",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

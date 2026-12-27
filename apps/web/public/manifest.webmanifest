@@ -1,0 +1,17 @@
+{
+  "name": "OpenPass — 零知识密码与 2FA 管理器",
+  "short_name": "OpenPass",
+  "description": "永久免费、全端离线可用的零知识本地加密密码库与 TOTP/2FA 验证器",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

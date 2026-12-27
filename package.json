@@ -1,0 +1,23 @@
+{
+  "name": "openpass",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenPass — Zero-knowledge, local-first, cross-platform password & 2FA manager",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "test:rust": "cargo test --workspace",
+    "build:wasm": "wasm-pack build crates/vault-wasm --target web --out-dir pkg",
+    "build:ts": "pnpm -r --if-present build",
+    "test:ts": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm test:rust && pnpm test:ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

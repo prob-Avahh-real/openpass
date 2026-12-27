@@ -1,0 +1,143 @@
+{
+  "spec": "OpenPass v1 AEAD & Full VaultEnvelope Golden Test Vectors (finalized docs/VAULT-FORMAT.md §2.3-2.4, §3-4)",
+  "ietf_xchacha20_poly1305_reference": {
+    "id": "draft-irtf-cfrg-xchacha-section-A.3.1",
+    "algorithm": "xchacha20-poly1305",
+    "key_hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+    "aad_hex": "50515253c0c1c2c3c4c5c6c7",
+    "plaintext_utf8": "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.",
+    "expected_ciphertext_hex": "bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e",
+    "expected_tag_hex": "c0875924c1c7987947deafd8780acf49"
+  },
+  "vault_envelopes": [
+    {
+      "id": "openpass-envelope-xchacha20-v1",
+      "cipher": "xchacha20-poly1305",
+      "password_utf8": "correct horse battery staple",
+      "recovery_key_hex": "00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f",
+      "expected_vault_key_hex": "7392ce211300d7b2d76e051076a2faf8061b83c5bf318880c3cdbeb724f9d916",
+      "aads": {
+        "envelope": "openpass.vault:v1:550e8400-e29b-41d4-a716-446655440000:1:2026-12-27T04:45:00.000Z:xchacha20-poly1305",
+        "recovery": "openpass.vault:v1:recovery:550e8400-e29b-41d4-a716-446655440000:rc-2026-12-27"
+      },
+      "ciphertext_str_sha256_hex": "1945c86221b00e48209f49621987010ce59e8376a11779c63342495e5d8086c8",
+      "plaintext_utf8": "{\"schema_version\":1,\"vault_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"name\":\"Personal Vault\",\"created_at\":\"2026-12-27T04:30:00.000Z\",\"updated_at\":\"2026-12-27T04:45:00.000Z\",\"folders\":[{\"id\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"name\":\"Engineering\",\"updated_at\":\"2026-12-27T04:30:00.000Z\",\"deleted_at\":null}],\"items\":[{\"id\":\"11111111-2222-4333-8444-555555555555\",\"type\":\"login\",\"title\":\"GitHub\",\"folder_id\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"tags\":[\"dev\",\"work\"],\"favorite\":true,\"created_at\":\"2026-12-27T04:30:00.000Z\",\"updated_at\":\"2026-12-27T04:45:00.000Z\",\"deleted_at\":null,\"version\":1,\"login\":{\"username\":\"alice@example.com\",\"password\":\"S3cur3!Pass#2026\",\"urls\":[{\"uri\":\"https://github.com/login\",\"match\":\"domain\"}],\"password_history\":[]},\"totp\":{\"type\":\"totp\",\"secret\":\"JBSWY3DPEHPK3PXP\",\"issuer\":\"GitHub\",\"account\":\"alice@example.com\",\"algorithm\":\"SHA1\",\"digits\":6,\"period\":30},\"custom_fields\":[{\"label\":\"SSO Org\",\"value\":\"openpass-org\",\"kind\":\"text\"}],\"notes\":\"Primary engineering account\"},{\"id\":\"22222222-3333-4444-8555-666666666666\",\"type\":\"totp\",\"title\":\"Cloudflare 2FA\",\"folder_id\":null,\"tags\":[\"infra\"],\"favorite\":false,\"created_at\":\"2026-12-27T04:35:00.000Z\",\"updated_at\":\"2026-12-27T04:35:00.000Z\",\"deleted_at\":null,\"version\":1,\"totp\":{\"type\":\"totp\",\"secret\":\"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\",\"issuer\":\"Cloudflare\",\"account\":\"ops@example.com\",\"algorithm\":\"SHA1\",\"digits\":6,\"period\":30},\"custom_fields\":[],\"notes\":\"\"}]}",
+      "envelope": {
+        "format": "openpass.vault",
+        "version": 1,
+        "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+        "revision": 1,
+        "updated_at": "2026-12-27T04:45:00.000Z",
+        "kdf": {
+          "algorithm": "argon2id",
+          "version": 19,
+          "memory_kib": 1024,
+          "iterations": 1,
+          "parallelism": 1,
+          "salt": "AQIDBAUGBwgJCgsMDQ4PEA=="
+        },
+        "cipher": {
+          "algorithm": "xchacha20-poly1305",
+          "nonce": "UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZn"
+        },
+        "ciphertext": "NsJsZOHUJuNhNHP3hnc9/b82L2cNPjxZ0MXzoP2OYKGJX/wwfJ0pgSno4CtGbw1GW6gchs0fz2O2FiAPvNG0DWoZLbImxw3kCr3zAXoSw7/WaclEqpGz02tzBuPyX5gZXFTflLsrnpx/jsnHluciU1SG6dPQ8AFir8X7+8J6aeW3Mkvux0UgzEYeI5TcrRZMnboh2EAQtnL8FnQEU4V35Oztn9b7eHeiDDQdL+C98lyRxxTRWtHX0Ttr1hLdfWFnvSEzvPYpIJuAwPjtQ7j4LyG8bT1hGVQz/Fxjf58BpoLIyn4/4jV4ZuLTYaMlKJzmm1XPJb3NB4WF3CRzXMzrtK4dQRqYYhzzQZDjUUvIJiarL8OOWX+PpNhqDB0hS9GTcw3jhKCSlWxRkAmqdXkRjgHrjo+DQJLYQsIdUXG0lwmaS2xTr0pJ+6WNDpkMOezDIGLFlQP1ZsbAx8S6Q0/ndLz2xQ8TcH11VXte6ZGI7coCl6oMbeGt0N8c4/TzheT+em0p6PeqOBqFGbTBnDQMrWEnElAQU0UQ9MysFw6KAcRfktNqBEWzA61lidqBVtB05OpyLwg/oGihK0Am/8iGFQFQTS95GUW/Rdy88T/8KfiCI1j0pXMER7mMtuI9y9GWffuR4pvSUhDQoB509AkRv8hmzhXMaAvkZK7UzJec1R3yn3a1xkpMvQlUWyTG5lL7x+tNsh/auOheFEIXUdLpdZ5C1j/eaXILTMUOzGJzSetXrndHUc7PC8LKUs3EtUYXX+l4QuFN5QNVwD/Y1MRnvfKvGWrd+ESeIfKnAJ2C3ehtbg2piLuQJHSBv7B8aKCqsMBHzVy1xDd6ZD4icyE+dD0irUazAaCYSX0wvFYMWDcNSj9VykldbK1cFJ5BY+Zerr30f53nT8gacvbP4mGM64kfZfWf8bdgqG0S2j67muXlhCHeFsdoinekCMJjEg7Lku2KH0cPfSmnKUtLhvgOz57p9v7gjJm6vjJ0istK5gi3IKoEk821+AIWpmmjyJOWQkmRdG9T7tsUMGROuOctTELL+L3bvuKmw+DaPMjwi7Juaya5iCzomFxS8tCacQQXZvdP/rJK5PeUO7MBejDzSOdLA/G88pxn9XGTPPSgqufDR2C19Lrbbvk/UhkPmEWFFOzj1Q8LOromEKXrlr/FzIZl3/pBfOa06Dp1WUPVyfNPL7nfyvm6mWUFtnS462TseitmG/yNI/HF/rTmPwk1RQWzYsCV7zO3QSy/n4AhfvuQYg37EaGOmsw6Gqz1vfKV7MBH2/t7gcXd3DpJRk24JW84EXYQ+rRf5uzwYxKXKe+sR8H0RUce5AlDkVv0x520vNmXbbi+uQvGxSqYVrv4XdRJeNOZwGS2Jl1aODo9y9Z4H0eaKj76x6Cd1uE38D9KoOMH42VigY80ocqtps9muJlHceli1JpPl5YQ04ZiZAIGsBUeO+M7lV5Td63pfKrTT8b0KP/T5AfpghauyytNmHDuZPARsqj+zO4d8TursI6MhQ/OynSlkaB0aICl5B7j8yZWRrG6YRzntCyi8+7IKig25AiDPDUNQ91iWwjGZxqNR4SQJ6pExoOUHhxiaZw0KD9bT6Oxoileb4lI8C96A8Cse0vTpP2zgQQI/fO3FCm2cr+AHz6wwIiHlYhTvPD11PgzYlPaRAWLU45iy3oblMd0mKUOUsc++nLjre7Z6f9pOy2K++o2beDFy9mCoVmcypUP2LPY5zgYuFXGCyl29PfJ5txkw5Gp5nqUbXaxzL7DIW9aMM/tFk4XQXxjidxFTwDsQTLXscIOCVR2NszHQucb44RUyaZ0Qmn+MevYok0+RSBpRF38itMCxuXMeLtBE8WyVRJnUE8oVC4t8qhoUKZBsib9XTVs8ACtcF05+iwLhVel3wRq2+QWZZbNrN5/eHOMOli5sbwz31dtpPXdo5Q=",
+        "recovery": {
+          "key_id": "rc-2026-12-27",
+          "nonce": "MDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZH",
+          "wrapped_key": "3o2i7ci0Ys/HQBzzBnP6bJCBl2GMhze7ndwpSi+acKkv6zrCgRmdwmLBLN+FEuPt"
+        }
+      },
+      "negative_cases": [
+        {
+          "id": "openpass-envelope-xchacha20-v1-tamper-ciphertext-bit",
+          "mutation": "Flip LSB of byte 0 of ciphertext",
+          "tampered_ciphertext": "N8JsZOHUJuNhNHP3hnc9/b82L2cNPjxZ0MXzoP2OYKGJX/wwfJ0pgSno4CtGbw1GW6gchs0fz2O2FiAPvNG0DWoZLbImxw3kCr3zAXoSw7/WaclEqpGz02tzBuPyX5gZXFTflLsrnpx/jsnHluciU1SG6dPQ8AFir8X7+8J6aeW3Mkvux0UgzEYeI5TcrRZMnboh2EAQtnL8FnQEU4V35Oztn9b7eHeiDDQdL+C98lyRxxTRWtHX0Ttr1hLdfWFnvSEzvPYpIJuAwPjtQ7j4LyG8bT1hGVQz/Fxjf58BpoLIyn4/4jV4ZuLTYaMlKJzmm1XPJb3NB4WF3CRzXMzrtK4dQRqYYhzzQZDjUUvIJiarL8OOWX+PpNhqDB0hS9GTcw3jhKCSlWxRkAmqdXkRjgHrjo+DQJLYQsIdUXG0lwmaS2xTr0pJ+6WNDpkMOezDIGLFlQP1ZsbAx8S6Q0/ndLz2xQ8TcH11VXte6ZGI7coCl6oMbeGt0N8c4/TzheT+em0p6PeqOBqFGbTBnDQMrWEnElAQU0UQ9MysFw6KAcRfktNqBEWzA61lidqBVtB05OpyLwg/oGihK0Am/8iGFQFQTS95GUW/Rdy88T/8KfiCI1j0pXMER7mMtuI9y9GWffuR4pvSUhDQoB509AkRv8hmzhXMaAvkZK7UzJec1R3yn3a1xkpMvQlUWyTG5lL7x+tNsh/auOheFEIXUdLpdZ5C1j/eaXILTMUOzGJzSetXrndHUc7PC8LKUs3EtUYXX+l4QuFN5QNVwD/Y1MRnvfKvGWrd+ESeIfKnAJ2C3ehtbg2piLuQJHSBv7B8aKCqsMBHzVy1xDd6ZD4icyE+dD0irUazAaCYSX0wvFYMWDcNSj9VykldbK1cFJ5BY+Zerr30f53nT8gacvbP4mGM64kfZfWf8bdgqG0S2j67muXlhCHeFsdoinekCMJjEg7Lku2KH0cPfSmnKUtLhvgOz57p9v7gjJm6vjJ0istK5gi3IKoEk821+AIWpmmjyJOWQkmRdG9T7tsUMGROuOctTELL+L3bvuKmw+DaPMjwi7Juaya5iCzomFxS8tCacQQXZvdP/rJK5PeUO7MBejDzSOdLA/G88pxn9XGTPPSgqufDR2C19Lrbbvk/UhkPmEWFFOzj1Q8LOromEKXrlr/FzIZl3/pBfOa06Dp1WUPVyfNPL7nfyvm6mWUFtnS462TseitmG/yNI/HF/rTmPwk1RQWzYsCV7zO3QSy/n4AhfvuQYg37EaGOmsw6Gqz1vfKV7MBH2/t7gcXd3DpJRk24JW84EXYQ+rRf5uzwYxKXKe+sR8H0RUce5AlDkVv0x520vNmXbbi+uQvGxSqYVrv4XdRJeNOZwGS2Jl1aODo9y9Z4H0eaKj76x6Cd1uE38D9KoOMH42VigY80ocqtps9muJlHceli1JpPl5YQ04ZiZAIGsBUeO+M7lV5Td63pfKrTT8b0KP/T5AfpghauyytNmHDuZPARsqj+zO4d8TursI6MhQ/OynSlkaB0aICl5B7j8yZWRrG6YRzntCyi8+7IKig25AiDPDUNQ91iWwjGZxqNR4SQJ6pExoOUHhxiaZw0KD9bT6Oxoileb4lI8C96A8Cse0vTpP2zgQQI/fO3FCm2cr+AHz6wwIiHlYhTvPD11PgzYlPaRAWLU45iy3oblMd0mKUOUsc++nLjre7Z6f9pOy2K++o2beDFy9mCoVmcypUP2LPY5zgYuFXGCyl29PfJ5txkw5Gp5nqUbXaxzL7DIW9aMM/tFk4XQXxjidxFTwDsQTLXscIOCVR2NszHQucb44RUyaZ0Qmn+MevYok0+RSBpRF38itMCxuXMeLtBE8WyVRJnUE8oVC4t8qhoUKZBsib9XTVs8ACtcF05+iwLhVel3wRq2+QWZZbNrN5/eHOMOli5sbwz31dtpPXdo5Q=",
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-xchacha20-v1-tamper-tag-bit",
+          "mutation": "Flip LSB of final byte (auth tag) of ciphertext",
+          "tampered_ciphertext": "NsJsZOHUJuNhNHP3hnc9/b82L2cNPjxZ0MXzoP2OYKGJX/wwfJ0pgSno4CtGbw1GW6gchs0fz2O2FiAPvNG0DWoZLbImxw3kCr3zAXoSw7/WaclEqpGz02tzBuPyX5gZXFTflLsrnpx/jsnHluciU1SG6dPQ8AFir8X7+8J6aeW3Mkvux0UgzEYeI5TcrRZMnboh2EAQtnL8FnQEU4V35Oztn9b7eHeiDDQdL+C98lyRxxTRWtHX0Ttr1hLdfWFnvSEzvPYpIJuAwPjtQ7j4LyG8bT1hGVQz/Fxjf58BpoLIyn4/4jV4ZuLTYaMlKJzmm1XPJb3NB4WF3CRzXMzrtK4dQRqYYhzzQZDjUUvIJiarL8OOWX+PpNhqDB0hS9GTcw3jhKCSlWxRkAmqdXkRjgHrjo+DQJLYQsIdUXG0lwmaS2xTr0pJ+6WNDpkMOezDIGLFlQP1ZsbAx8S6Q0/ndLz2xQ8TcH11VXte6ZGI7coCl6oMbeGt0N8c4/TzheT+em0p6PeqOBqFGbTBnDQMrWEnElAQU0UQ9MysFw6KAcRfktNqBEWzA61lidqBVtB05OpyLwg/oGihK0Am/8iGFQFQTS95GUW/Rdy88T/8KfiCI1j0pXMER7mMtuI9y9GWffuR4pvSUhDQoB509AkRv8hmzhXMaAvkZK7UzJec1R3yn3a1xkpMvQlUWyTG5lL7x+tNsh/auOheFEIXUdLpdZ5C1j/eaXILTMUOzGJzSetXrndHUc7PC8LKUs3EtUYXX+l4QuFN5QNVwD/Y1MRnvfKvGWrd+ESeIfKnAJ2C3ehtbg2piLuQJHSBv7B8aKCqsMBHzVy1xDd6ZD4icyE+dD0irUazAaCYSX0wvFYMWDcNSj9VykldbK1cFJ5BY+Zerr30f53nT8gacvbP4mGM64kfZfWf8bdgqG0S2j67muXlhCHeFsdoinekCMJjEg7Lku2KH0cPfSmnKUtLhvgOz57p9v7gjJm6vjJ0istK5gi3IKoEk821+AIWpmmjyJOWQkmRdG9T7tsUMGROuOctTELL+L3bvuKmw+DaPMjwi7Juaya5iCzomFxS8tCacQQXZvdP/rJK5PeUO7MBejDzSOdLA/G88pxn9XGTPPSgqufDR2C19Lrbbvk/UhkPmEWFFOzj1Q8LOromEKXrlr/FzIZl3/pBfOa06Dp1WUPVyfNPL7nfyvm6mWUFtnS462TseitmG/yNI/HF/rTmPwk1RQWzYsCV7zO3QSy/n4AhfvuQYg37EaGOmsw6Gqz1vfKV7MBH2/t7gcXd3DpJRk24JW84EXYQ+rRf5uzwYxKXKe+sR8H0RUce5AlDkVv0x520vNmXbbi+uQvGxSqYVrv4XdRJeNOZwGS2Jl1aODo9y9Z4H0eaKj76x6Cd1uE38D9KoOMH42VigY80ocqtps9muJlHceli1JpPl5YQ04ZiZAIGsBUeO+M7lV5Td63pfKrTT8b0KP/T5AfpghauyytNmHDuZPARsqj+zO4d8TursI6MhQ/OynSlkaB0aICl5B7j8yZWRrG6YRzntCyi8+7IKig25AiDPDUNQ91iWwjGZxqNR4SQJ6pExoOUHhxiaZw0KD9bT6Oxoileb4lI8C96A8Cse0vTpP2zgQQI/fO3FCm2cr+AHz6wwIiHlYhTvPD11PgzYlPaRAWLU45iy3oblMd0mKUOUsc++nLjre7Z6f9pOy2K++o2beDFy9mCoVmcypUP2LPY5zgYuFXGCyl29PfJ5txkw5Gp5nqUbXaxzL7DIW9aMM/tFk4XQXxjidxFTwDsQTLXscIOCVR2NszHQucb44RUyaZ0Qmn+MevYok0+RSBpRF38itMCxuXMeLtBE8WyVRJnUE8oVC4t8qhoUKZBsib9XTVs8ACtcF05+iwLhVel3wRq2+QWZZbNrN5/eHOMOli5sbwz31dtpPXdo5U=",
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-xchacha20-v1-tamper-revision-aad",
+          "mutation": "Increment envelope.revision without re-encrypting",
+          "tampered_revision": 2,
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-xchacha20-v1-wrong-password",
+          "mutation": "Attempt unlock with wrong master password",
+          "wrong_password_utf8": "correct horse battery staplE",
+          "must_fail": true
+        }
+      ]
+    },
+    {
+      "id": "openpass-envelope-aes256gcm-v1",
+      "cipher": "aes-256-gcm",
+      "password_utf8": "correct horse battery staple",
+      "recovery_key_hex": "00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f",
+      "expected_vault_key_hex": "7392ce211300d7b2d76e051076a2faf8061b83c5bf318880c3cdbeb724f9d916",
+      "aads": {
+        "envelope": "openpass.vault:v1:550e8400-e29b-41d4-a716-446655440000:1:2026-12-27T04:45:00.000Z:aes-256-gcm",
+        "recovery": "openpass.vault:v1:recovery:550e8400-e29b-41d4-a716-446655440000:rc-2026-12-27"
+      },
+      "ciphertext_str_sha256_hex": "bddcb25c0c6d4242ea8e9133116fbbbf68c415da2ed65c7d09dbf761bd92f897",
+      "plaintext_utf8": "{\"schema_version\":1,\"vault_id\":\"550e8400-e29b-41d4-a716-446655440000\",\"name\":\"Personal Vault\",\"created_at\":\"2026-12-27T04:30:00.000Z\",\"updated_at\":\"2026-12-27T04:45:00.000Z\",\"folders\":[{\"id\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"name\":\"Engineering\",\"updated_at\":\"2026-12-27T04:30:00.000Z\",\"deleted_at\":null}],\"items\":[{\"id\":\"11111111-2222-4333-8444-555555555555\",\"type\":\"login\",\"title\":\"GitHub\",\"folder_id\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"tags\":[\"dev\",\"work\"],\"favorite\":true,\"created_at\":\"2026-12-27T04:30:00.000Z\",\"updated_at\":\"2026-12-27T04:45:00.000Z\",\"deleted_at\":null,\"version\":1,\"login\":{\"username\":\"alice@example.com\",\"password\":\"S3cur3!Pass#2026\",\"urls\":[{\"uri\":\"https://github.com/login\",\"match\":\"domain\"}],\"password_history\":[]},\"totp\":{\"type\":\"totp\",\"secret\":\"JBSWY3DPEHPK3PXP\",\"issuer\":\"GitHub\",\"account\":\"alice@example.com\",\"algorithm\":\"SHA1\",\"digits\":6,\"period\":30},\"custom_fields\":[{\"label\":\"SSO Org\",\"value\":\"openpass-org\",\"kind\":\"text\"}],\"notes\":\"Primary engineering account\"},{\"id\":\"22222222-3333-4444-8555-666666666666\",\"type\":\"totp\",\"title\":\"Cloudflare 2FA\",\"folder_id\":null,\"tags\":[\"infra\"],\"favorite\":false,\"created_at\":\"2026-12-27T04:35:00.000Z\",\"updated_at\":\"2026-12-27T04:35:00.000Z\",\"deleted_at\":null,\"version\":1,\"totp\":{\"type\":\"totp\",\"secret\":\"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\",\"issuer\":\"Cloudflare\",\"account\":\"ops@example.com\",\"algorithm\":\"SHA1\",\"digits\":6,\"period\":30},\"custom_fields\":[],\"notes\":\"\"}]}",
+      "envelope": {
+        "format": "openpass.vault",
+        "version": 1,
+        "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+        "revision": 1,
+        "updated_at": "2026-12-27T04:45:00.000Z",
+        "kdf": {
+          "algorithm": "argon2id",
+          "version": 19,
+          "memory_kib": 1024,
+          "iterations": 1,
+          "parallelism": 1,
+          "salt": "AQIDBAUGBwgJCgsMDQ4PEA=="
+        },
+        "cipher": {
+          "algorithm": "aes-256-gcm",
+          "nonce": "UFFSU1RVVldYWVpb"
+        },
+        "ciphertext": "saEMv534p2ZrBQFnurtmoAAvtEJMDHQNLtoIGkq/zYYr+GIkfp48m3O0NSytu9XOYKXrXd71uG06VMibFO0WLGVhW6gQPPNJ/xxWs9Os8mcs4OrHAd/zKAy3oVGg95M+h+slIKI/KoRmv6lFmYCQuBhSi6tCeSOd73a/AYYEzLgP69vSmWZEcY3En3ywaH1FvpA9CRSP3cpp8IT6993mO8z7uVyMd3Mxydq9TDbMjmftd9guc0lIoi+5JkF7GCRknNTdGXt2scpTrzA9WgsNbmhOgpStNKP/O5m+wA0kJcbWykT22G3uGwMcohaYPHsaDMHaDwFuxQ5ui+cQfuzXpUF8UI00gRFEyV0ao6ChvoKIoFjL5KeccgbZhUDzeE22rXLE1WKXzt982oq7uYUexdQwp7eKtjIoeEKbqw7L5sHIFXcjWUFatS1ef0NohkcoFzTQaf+WK5GRsodNNZqwa9cbZ3sJbHYfgnLKTUnnUAzKLxA2tGX27DTEh5DQwc1U1zXBsaLZbB1LQEDuxrOko2fxkEyCXAwIi0/PaGHNk5IgRC/ToGeq714f1ftvn3yOQiG/lXJyXMVN2y2XtSnt6Eujk/yWXmvP5CFGgoFmJmmOxP3FVGaaeHiViCx2EpeT2qiyhqW8QzcVjp4cD7vC07Ff8us/Yc5e1jOTj3ZSgrmlhg33TTjeEzABfzfOnRlxbF9gxWStrd5Sh28AYFMqE530nquXHQ4rDuXKb0znL72sdlfyoQ9wPaTzVhjD7f8HVtkwupv76zwUTS6MDrBWitH6G2FZtxO3KKUnSyFAvYaBzVh/PmEKjgKXOX8mCE1tGIRqNK2RtK8bsyYDNV0IX1SR56YMPdL8BcxMC1rz5N2eKKVe31ZNW16YPAEPMStdHqgB5Hr0oFgZ8zJ+gdlWoWkGGv7iA4L4qN4/BdSK79URSTGiGtuzCgpF05WNvhR7zMfbnd9xq0d7eXa4N6bD2buo9lWUQhZvKXQOzQ1vu5vCk6bDyP206x0J+7U1UaMpSivqNpDD5NYv4ZG/kxqHbyB/vQEu1gTnNheGjBa8D6n6P5gFXjRd0SWclx9no1GVfpqphTGo9wXzX3iO5RxaKA5YtBVOLMYGk9iHIg47O4nKkjRQM26cFQFOoFPUEtylybZJWvmi1k0bjHso3XAu9qoXVsLrvtZFPRxiw7rr2W5ZdGML2QjlJr9leob81mV+hzOqC2kCMRxMYVb9UqYEWKhojmnhSOTGXo6sPXGwj8e4CChzrFkbUzr6ueiZX1+Gn8r1l2FaibImirdO35mmEkQVhJHuHFHmJpWda6xlErPmnUhRNwJG8CrCaffKEmp+12xHlRPvf8DjVIFwZxswdjhKp3fXiv3gBWTA4mVZRWzd8wigVzThFZHpwlmZ0bjjKx6r+9l+EE9ghcaeg/n5lI4RUM8W5Olc3YCs2hxDre0mL9NoBzYUvV+3wz9kglXrxmFwKBoHB4dCX9oE1UcpkPIOG/e8ottDEWmVE3Iz1hYp1qfvSwcT/mCgCwQn2QP3s9YST1o6CvpppWZIxEHQ3CvXDdTOufeivWSDtDEShJFZPmfLcKe2DfEv/n85VpMlKDjQj3duh0gShILoQMQcP4IWXXtQghwrXdyqLWY4Fk23jR72oPRIM+JEfEB02yKdN+Aq4hIgscZeNX8noKkpOGgIhM5xq6DPVJ1lPjLsZrV/FGL6f4r+r/vgY1ZcgauGsahDE9xdb383V0RZ3vZ4pf3dJjZtLbXWzTYnG9Sz4iK0hkpyHvNnkPMarNk2RNWI1hml8N4lSgQhXuc4AuyrgdIs6v6FAbdk3kVCu/1OG060ZOk1nJHI1Il3sVd8Rtd+VS9rYT3GHBclEGBqjN0O7YR5BwUQLnGTX0jFUmXhYudGL4DeGJXEbPdA2iXpYfibbITSbr3+EpQ6Qon/GgaVX0A=",
+        "recovery": {
+          "key_id": "rc-2026-12-27",
+          "nonce": "MDEyMzQ1Njc4OTo7",
+          "wrapped_key": "v0gZL16yQZ/twT9LJBJjcfaceQHULJxMj3FuDA23k8jqCqWmH+nO3G05bfL1jO/R"
+        }
+      },
+      "negative_cases": [
+        {
+          "id": "openpass-envelope-aes256gcm-v1-tamper-ciphertext-bit",
+          "mutation": "Flip LSB of byte 0 of ciphertext",
+          "tampered_ciphertext": "sKEMv534p2ZrBQFnurtmoAAvtEJMDHQNLtoIGkq/zYYr+GIkfp48m3O0NSytu9XOYKXrXd71uG06VMibFO0WLGVhW6gQPPNJ/xxWs9Os8mcs4OrHAd/zKAy3oVGg95M+h+slIKI/KoRmv6lFmYCQuBhSi6tCeSOd73a/AYYEzLgP69vSmWZEcY3En3ywaH1FvpA9CRSP3cpp8IT6993mO8z7uVyMd3Mxydq9TDbMjmftd9guc0lIoi+5JkF7GCRknNTdGXt2scpTrzA9WgsNbmhOgpStNKP/O5m+wA0kJcbWykT22G3uGwMcohaYPHsaDMHaDwFuxQ5ui+cQfuzXpUF8UI00gRFEyV0ao6ChvoKIoFjL5KeccgbZhUDzeE22rXLE1WKXzt982oq7uYUexdQwp7eKtjIoeEKbqw7L5sHIFXcjWUFatS1ef0NohkcoFzTQaf+WK5GRsodNNZqwa9cbZ3sJbHYfgnLKTUnnUAzKLxA2tGX27DTEh5DQwc1U1zXBsaLZbB1LQEDuxrOko2fxkEyCXAwIi0/PaGHNk5IgRC/ToGeq714f1ftvn3yOQiG/lXJyXMVN2y2XtSnt6Eujk/yWXmvP5CFGgoFmJmmOxP3FVGaaeHiViCx2EpeT2qiyhqW8QzcVjp4cD7vC07Ff8us/Yc5e1jOTj3ZSgrmlhg33TTjeEzABfzfOnRlxbF9gxWStrd5Sh28AYFMqE530nquXHQ4rDuXKb0znL72sdlfyoQ9wPaTzVhjD7f8HVtkwupv76zwUTS6MDrBWitH6G2FZtxO3KKUnSyFAvYaBzVh/PmEKjgKXOX8mCE1tGIRqNK2RtK8bsyYDNV0IX1SR56YMPdL8BcxMC1rz5N2eKKVe31ZNW16YPAEPMStdHqgB5Hr0oFgZ8zJ+gdlWoWkGGv7iA4L4qN4/BdSK79URSTGiGtuzCgpF05WNvhR7zMfbnd9xq0d7eXa4N6bD2buo9lWUQhZvKXQOzQ1vu5vCk6bDyP206x0J+7U1UaMpSivqNpDD5NYv4ZG/kxqHbyB/vQEu1gTnNheGjBa8D6n6P5gFXjRd0SWclx9no1GVfpqphTGo9wXzX3iO5RxaKA5YtBVOLMYGk9iHIg47O4nKkjRQM26cFQFOoFPUEtylybZJWvmi1k0bjHso3XAu9qoXVsLrvtZFPRxiw7rr2W5ZdGML2QjlJr9leob81mV+hzOqC2kCMRxMYVb9UqYEWKhojmnhSOTGXo6sPXGwj8e4CChzrFkbUzr6ueiZX1+Gn8r1l2FaibImirdO35mmEkQVhJHuHFHmJpWda6xlErPmnUhRNwJG8CrCaffKEmp+12xHlRPvf8DjVIFwZxswdjhKp3fXiv3gBWTA4mVZRWzd8wigVzThFZHpwlmZ0bjjKx6r+9l+EE9ghcaeg/n5lI4RUM8W5Olc3YCs2hxDre0mL9NoBzYUvV+3wz9kglXrxmFwKBoHB4dCX9oE1UcpkPIOG/e8ottDEWmVE3Iz1hYp1qfvSwcT/mCgCwQn2QP3s9YST1o6CvpppWZIxEHQ3CvXDdTOufeivWSDtDEShJFZPmfLcKe2DfEv/n85VpMlKDjQj3duh0gShILoQMQcP4IWXXtQghwrXdyqLWY4Fk23jR72oPRIM+JEfEB02yKdN+Aq4hIgscZeNX8noKkpOGgIhM5xq6DPVJ1lPjLsZrV/FGL6f4r+r/vgY1ZcgauGsahDE9xdb383V0RZ3vZ4pf3dJjZtLbXWzTYnG9Sz4iK0hkpyHvNnkPMarNk2RNWI1hml8N4lSgQhXuc4AuyrgdIs6v6FAbdk3kVCu/1OG060ZOk1nJHI1Il3sVd8Rtd+VS9rYT3GHBclEGBqjN0O7YR5BwUQLnGTX0jFUmXhYudGL4DeGJXEbPdA2iXpYfibbITSbr3+EpQ6Qon/GgaVX0A=",
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-aes256gcm-v1-tamper-tag-bit",
+          "mutation": "Flip LSB of final byte (auth tag) of ciphertext",
+          "tampered_ciphertext": "saEMv534p2ZrBQFnurtmoAAvtEJMDHQNLtoIGkq/zYYr+GIkfp48m3O0NSytu9XOYKXrXd71uG06VMibFO0WLGVhW6gQPPNJ/xxWs9Os8mcs4OrHAd/zKAy3oVGg95M+h+slIKI/KoRmv6lFmYCQuBhSi6tCeSOd73a/AYYEzLgP69vSmWZEcY3En3ywaH1FvpA9CRSP3cpp8IT6993mO8z7uVyMd3Mxydq9TDbMjmftd9guc0lIoi+5JkF7GCRknNTdGXt2scpTrzA9WgsNbmhOgpStNKP/O5m+wA0kJcbWykT22G3uGwMcohaYPHsaDMHaDwFuxQ5ui+cQfuzXpUF8UI00gRFEyV0ao6ChvoKIoFjL5KeccgbZhUDzeE22rXLE1WKXzt982oq7uYUexdQwp7eKtjIoeEKbqw7L5sHIFXcjWUFatS1ef0NohkcoFzTQaf+WK5GRsodNNZqwa9cbZ3sJbHYfgnLKTUnnUAzKLxA2tGX27DTEh5DQwc1U1zXBsaLZbB1LQEDuxrOko2fxkEyCXAwIi0/PaGHNk5IgRC/ToGeq714f1ftvn3yOQiG/lXJyXMVN2y2XtSnt6Eujk/yWXmvP5CFGgoFmJmmOxP3FVGaaeHiViCx2EpeT2qiyhqW8QzcVjp4cD7vC07Ff8us/Yc5e1jOTj3ZSgrmlhg33TTjeEzABfzfOnRlxbF9gxWStrd5Sh28AYFMqE530nquXHQ4rDuXKb0znL72sdlfyoQ9wPaTzVhjD7f8HVtkwupv76zwUTS6MDrBWitH6G2FZtxO3KKUnSyFAvYaBzVh/PmEKjgKXOX8mCE1tGIRqNK2RtK8bsyYDNV0IX1SR56YMPdL8BcxMC1rz5N2eKKVe31ZNW16YPAEPMStdHqgB5Hr0oFgZ8zJ+gdlWoWkGGv7iA4L4qN4/BdSK79URSTGiGtuzCgpF05WNvhR7zMfbnd9xq0d7eXa4N6bD2buo9lWUQhZvKXQOzQ1vu5vCk6bDyP206x0J+7U1UaMpSivqNpDD5NYv4ZG/kxqHbyB/vQEu1gTnNheGjBa8D6n6P5gFXjRd0SWclx9no1GVfpqphTGo9wXzX3iO5RxaKA5YtBVOLMYGk9iHIg47O4nKkjRQM26cFQFOoFPUEtylybZJWvmi1k0bjHso3XAu9qoXVsLrvtZFPRxiw7rr2W5ZdGML2QjlJr9leob81mV+hzOqC2kCMRxMYVb9UqYEWKhojmnhSOTGXo6sPXGwj8e4CChzrFkbUzr6ueiZX1+Gn8r1l2FaibImirdO35mmEkQVhJHuHFHmJpWda6xlErPmnUhRNwJG8CrCaffKEmp+12xHlRPvf8DjVIFwZxswdjhKp3fXiv3gBWTA4mVZRWzd8wigVzThFZHpwlmZ0bjjKx6r+9l+EE9ghcaeg/n5lI4RUM8W5Olc3YCs2hxDre0mL9NoBzYUvV+3wz9kglXrxmFwKBoHB4dCX9oE1UcpkPIOG/e8ottDEWmVE3Iz1hYp1qfvSwcT/mCgCwQn2QP3s9YST1o6CvpppWZIxEHQ3CvXDdTOufeivWSDtDEShJFZPmfLcKe2DfEv/n85VpMlKDjQj3duh0gShILoQMQcP4IWXXtQghwrXdyqLWY4Fk23jR72oPRIM+JEfEB02yKdN+Aq4hIgscZeNX8noKkpOGgIhM5xq6DPVJ1lPjLsZrV/FGL6f4r+r/vgY1ZcgauGsahDE9xdb383V0RZ3vZ4pf3dJjZtLbXWzTYnG9Sz4iK0hkpyHvNnkPMarNk2RNWI1hml8N4lSgQhXuc4AuyrgdIs6v6FAbdk3kVCu/1OG060ZOk1nJHI1Il3sVd8Rtd+VS9rYT3GHBclEGBqjN0O7YR5BwUQLnGTX0jFUmXhYudGL4DeGJXEbPdA2iXpYfibbITSbr3+EpQ6Qon/GgaVX0E=",
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-aes256gcm-v1-tamper-revision-aad",
+          "mutation": "Increment envelope.revision without re-encrypting",
+          "tampered_revision": 2,
+          "must_fail": true
+        },
+        {
+          "id": "openpass-envelope-aes256gcm-v1-wrong-password",
+          "mutation": "Attempt unlock with wrong master password",
+          "wrong_password_utf8": "correct horse battery staplE",
+          "must_fail": true
+        }
+      ]
+    }
+  ]
+}

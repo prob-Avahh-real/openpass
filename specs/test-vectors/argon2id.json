@@ -1,0 +1,86 @@
+{
+  "spec": "OpenPass v1 KDF & Key Hierarchy Golden Test Vectors (docs/VAULT-FORMAT.md §2.1-2.2)",
+  "rfc9106_reference": {
+    "id": "rfc9106-section-5.3-argon2id",
+    "password_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt_hex": "02020202020202020202020202020202",
+    "secret_hex": "0303030303030303",
+    "associated_data_hex": "040404040404040404040404",
+    "params": {
+      "algorithm": "argon2id",
+      "version": 19,
+      "memory_kib": 32,
+      "iterations": 3,
+      "parallelism": 4,
+      "output_len": 32
+    },
+    "expected_tag_hex": "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"
+  },
+  "openpass_kdf_vectors": [
+    {
+      "id": "openpass-fast-ascii",
+      "note": "Fast CI/WASM unit-test parameters (memory_kib=1024, iterations=1, parallelism=1)",
+      "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+      "password_utf8": "correct horse battery staple",
+      "salt_hex": "0102030405060708090a0b0c0d0e0f10",
+      "salt_base64": "AQIDBAUGBwgJCgsMDQ4PEA==",
+      "params": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 1024,
+        "iterations": 1,
+        "parallelism": 1,
+        "output_len": 32
+      },
+      "expected_master_key_hex": "c4761aa67118802555059aed26a4670658e2b618125f87a11bd3cfb3d0422b5f",
+      "expected_vault_key_hex": "7392ce211300d7b2d76e051076a2faf8061b83c5bf318880c3cdbeb724f9d916",
+      "hkdf_info": "openpass-v1-vault-key"
+    },
+    {
+      "id": "openpass-fast-utf8-cjk-emoji",
+      "note": "UTF-8 byte fidelity with CJK + emoji + un-trimmed spaces",
+      "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+      "password_utf8": " 开源密码库🔐OpenPass! ",
+      "salt_hex": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "salt_base64": "obLD1OX2BxgpOktcbX6PkA==",
+      "params": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 1024,
+        "iterations": 2,
+        "parallelism": 1,
+        "output_len": 32
+      },
+      "expected_master_key_hex": "1ff0132c123f082895ecc872b95412126b7ecb2db96fae3037ecdd7cf64bd89b",
+      "expected_vault_key_hex": "d3d3ea85d3a68449afc3948526c15a562e1e18dcc8985bbb53e502b87fde9349",
+      "hkdf_info": "openpass-v1-vault-key"
+    },
+    {
+      "id": "openpass-prod-default",
+      "note": "Production default parameters (memory_kib=65536 = 64 MiB, iterations=3, parallelism=1)",
+      "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+      "password_utf8": "Tr0ub4dor&3-OpenPass-v1",
+      "salt_hex": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "salt_base64": "8OHSw7Sllod4aVpLPC0eDw==",
+      "params": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 65536,
+        "iterations": 3,
+        "parallelism": 1,
+        "output_len": 32
+      },
+      "expected_master_key_hex": "de676b4ff174957218c2fc8dd5a6c2bca680f3019fcee628f6dfbdb05621ad8d",
+      "expected_vault_key_hex": "8e46282e2a88333c6a34f0bf472d36573735b1b223a41b5e31a5466bcc564c43",
+      "hkdf_info": "openpass-v1-vault-key"
+    }
+  ],
+  "recovery_kek_vector": {
+    "id": "openpass-recovery-kek-v1",
+    "vault_id": "550e8400-e29b-41d4-a716-446655440000",
+    "recovery_key_hex": "00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f",
+    "recovery_key_base64": "ABEiM0RVZneImaq7zN3u/xAhMkNUZXaHmKm6y9zt/g8=",
+    "hkdf_info": "openpass-v1-recovery-kek",
+    "expected_recovery_kek_hex": "9866b115823e70c00373b2f8f523a9bc5253e4a9836641938705db292b615055"
+  }
+}
