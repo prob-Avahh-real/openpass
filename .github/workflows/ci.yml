@@ -27,6 +27,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile || pnpm install
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.15.2
+      - run: pnpm install --frozen-lockfile
+      - name: Build vault-wasm package
+        run: pnpm build:wasm
+      - name: Build workspace packages
+        run: pnpm build:packages
       - run: pnpm typecheck
       - run: pnpm test:ts
+      - run: pnpm -r build

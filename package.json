@@ -11,6 +11,7 @@
   "scripts": {
     "test:rust": "cargo test --workspace",
     "build:wasm": "wasm-pack build crates/vault-wasm --target web --out-dir pkg",
+    "build:packages": "pnpm -r --filter './packages/*' --if-present build",
     "build:ts": "pnpm -r --if-present build",
     "test:ts": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
