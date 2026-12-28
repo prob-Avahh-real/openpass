@@ -86,6 +86,11 @@ export function scoreUrlMatch(saved: LoginUrl, activeUrl: URL): number {
       }
       return 0;
     }
+    default: {
+      const exhaustive: never = mode;
+      void exhaustive;
+      return 0;
+    }
   }
 }
 

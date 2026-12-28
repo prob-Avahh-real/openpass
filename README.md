@@ -56,9 +56,11 @@ node specs/test-vectors/verify-vectors.mjs
 
 # 3. 运行 Rust 内核与 WASM 验证
 cargo test --workspace
+pnpm build:wasm
 node crates/vault-wasm/test-wasm.mjs
 
-# 4. 运行所有 TS 包与前端/扩展测试及构建
+# 4. 先构建 workspace 包与 vault-wasm 产物，再运行 TS 类型检查、测试与构建
+pnpm build:packages
 pnpm -r typecheck
 pnpm -r test
 pnpm -r build

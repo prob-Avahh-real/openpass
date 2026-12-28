@@ -42,12 +42,14 @@ const ENVELOPE_STORAGE_KEY = "openpass.ext.v1.envelope";
 let wasmReady: Promise<void> | null = null;
 
 function ensureWasm(): Promise<void> {
-  if (!wasmReady) {
-    wasmReady = initWasm({
-      module_or_path: chrome.runtime.getURL("vault_wasm_bg.wasm"),
-    }).then(() => undefined);
+  if (wasmReady !== null) {
+    return wasmReady;
   }
-  return wasmReady;
+  const pending = initWasm({
+    module_or_path: chrome.runtime.getURL("vault_wasm_bg.wasm"),
+  }).then(() => undefined);
+  wasmReady = pending;
+  return pending;
 }
 
 async function decryptEnvelopeWasm(env: EnvelopeLike, password: string): Promise<VaultPayload> {
