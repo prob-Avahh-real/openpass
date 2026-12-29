@@ -8,9 +8,9 @@ use vault_core::{
     build_envelope_aad, build_recovery_aad, decrypt_aead, derive_argon2id, derive_recovery_kek,
     derive_vault_key, encrypt_aead, generate_hotp_raw, generate_recovery_key, generate_totp,
     generate_totp_raw, merge_vault_payloads, open_envelope_with_password,
-    open_envelope_with_recovery_key, parse_otpauth_uri, parse_recovery_key,
-    seal_envelope_with_key, sha256_hex, unwrap_recovery_key, wrap_recovery_key, CipherAlgorithm,
-    KdfParams, OtpAlgorithm, VaultEnvelope,
+    open_envelope_with_recovery_key, parse_otpauth_uri, parse_recovery_key, seal_envelope_with_key,
+    sha256_hex, unwrap_recovery_key, wrap_recovery_key, CipherAlgorithm, KdfParams, OtpAlgorithm,
+    VaultEnvelope,
 };
 
 fn vector_path(filename: &str) -> PathBuf {
@@ -119,9 +119,14 @@ fn verify_all_aead_and_vault_envelope_golden_vectors() {
     expected_combined.extend_from_slice(&decode_hex(r["expected_tag_hex"].as_str().unwrap()));
     assert_eq!(encrypted, expected_combined);
 
-    let decrypted =
-        decrypt_aead(CipherAlgorithm::XChaCha20Poly1305, &key, &nonce, &encrypted, &aad)
-            .expect("ietf xchacha decrypt");
+    let decrypted = decrypt_aead(
+        CipherAlgorithm::XChaCha20Poly1305,
+        &key,
+        &nonce,
+        &encrypted,
+        &aad,
+    )
+    .expect("ietf xchacha decrypt");
     assert_eq!(&*decrypted, pt);
 
     // 2. Full OpenPass v1 VaultEnvelope vectors (both XChaCha20-Poly1305 and AES-256-GCM)
@@ -150,12 +155,9 @@ fn verify_all_aead_and_vault_envelope_golden_vectors() {
         );
 
         // Unlock with master password (strict_kdf = false because test vectors use memory_kib=1024)
-        let (pt_str, vk) = open_envelope_with_password(
-            &envelope,
-            ev["password_utf8"].as_str().unwrap(),
-            false,
-        )
-        .unwrap_or_else(|e| panic!("unlock with password failed for {id}: {e}"));
+        let (pt_str, vk) =
+            open_envelope_with_password(&envelope, ev["password_utf8"].as_str().unwrap(), false)
+                .unwrap_or_else(|e| panic!("unlock with password failed for {id}: {e}"));
         assert_eq!(
             HEXLOWER.encode(&*vk),
             ev["expected_vault_key_hex"].as_str().unwrap()
@@ -263,14 +265,14 @@ fn verify_all_totp_hotp_and_otpauth_golden_vectors() {
             let period = exp["period"].as_u64().unwrap();
             assert_eq!(cfg.period, Some(period), "{id}");
             let unix_time = c["unix_time"].as_u64().unwrap();
-            let got = generate_totp(&cfg.secret, unix_time, period, cfg.digits, cfg.algorithm)
-                .unwrap();
+            let got =
+                generate_totp(&cfg.secret, unix_time, period, cfg.digits, cfg.algorithm).unwrap();
             assert_eq!(got.code, c["expected_code"].as_str().unwrap(), "{id}");
         } else {
             let counter = exp["counter"].as_u64().unwrap();
             assert_eq!(cfg.counter, Some(counter), "{id}");
-            let got = vault_core::generate_hotp(&cfg.secret, counter, cfg.digits, cfg.algorithm)
-                .unwrap();
+            let got =
+                vault_core::generate_hotp(&cfg.secret, counter, cfg.digits, cfg.algorithm).unwrap();
             assert_eq!(got, c["expected_code"].as_str().unwrap(), "{id}");
         }
     }

@@ -43,6 +43,18 @@ describe("MV3 extension domain matching & phishing protection", () => {
 
     // HTTPS -> HTTP downgrade must NEVER match on public domains
     expect(findMatchingItems([sampleItem], "http://github.com/login")).toHaveLength(0);
+
+    const pagesItem: VaultItem = {
+      ...sampleItem,
+      id: "44444444-4444-4444-8444-444444444444",
+      login: {
+        username: "alice",
+        password: "SecretPassword#1",
+        urls: [{ uri: "https://alice.github.io/app", match: "domain" }],
+      },
+    };
+    expect(findMatchingItems([pagesItem], "https://alice.github.io/app")).toHaveLength(1);
+    expect(findMatchingItems([pagesItem], "https://evil.github.io/app")).toHaveLength(0);
   });
 
   it("supports all 5 LoginUrl match modes (domain, host, exact, starts_with, never)", () => {
@@ -90,6 +102,20 @@ describe("MV3 session guard, WASM Argon2id unlock & minimal-permission manifest 
     expect(guard.getFillCredentialForUrl(sampleItem.id, "https://evil-github.com")).toEqual({
       ok: false,
       error: "DOMAIN_MISMATCH",
+    });
+    const listed = guard.getMatchesForUrl("https://github.com/login");
+    expect(listed.ok).toBe(true);
+    if (listed.ok) {
+      expect(listed.matches[0]?.item.login?.password).toBe("********");
+      expect(listed.matches[0]?.item.totp?.secret).toBe("********");
+    }
+    expect(guard.getSecretForUrl(sampleItem.id, "https://evil-github.com", "password")).toEqual({
+      ok: false,
+      error: "DOMAIN_MISMATCH",
+    });
+    expect(guard.getSecretForUrl(sampleItem.id, "https://github.com/login", "password")).toEqual({
+      ok: true,
+      value: "SecretPassword#1",
     });
 
     guard.lock();

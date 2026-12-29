@@ -2,7 +2,7 @@ import type { DirectoryHandleLike } from "@openpass/sync-adapters";
 import { describe, expect, it } from "vitest";
 import type { VaultItem } from "@openpass/importers";
 import { LocalFileSyncAdapter } from "@openpass/sync-adapters";
-import { WasmVaultEngine } from "../src/lib/vault-engine";
+import { validateEnvelopeStructure, WasmVaultEngine } from "../src/lib/vault-engine";
 import { generateHotp, generateTotp } from "../src/lib/totp";
 import { mergeVaultPayloads } from "../src/lib/file-sync";
 import { runZeroKnowledgeSync } from "../src/lib/sync-service";
@@ -231,7 +231,7 @@ describe("OpenPass Web/PWA Rust WASM Argon2id + XChaCha20-Poly1305 VaultEngine",
     };
     const local = {
       schema_version: 1 as const,
-      vault_id: "v1",
+      vault_id: "550e8400-e29b-41d4-a716-446655440000",
       name: "V",
       created_at: "2026-12-27T05:00:00.000Z",
       updated_at: "2026-12-27T05:02:00.000Z",
@@ -239,7 +239,7 @@ describe("OpenPass Web/PWA Rust WASM Argon2id + XChaCha20-Poly1305 VaultEngine",
     };
     const remote = {
       schema_version: 1 as const,
-      vault_id: "v1",
+      vault_id: "550e8400-e29b-41d4-a716-446655440000",
       name: "V",
       created_at: "2026-12-27T05:00:00.000Z",
       updated_at: "2026-12-27T05:03:00.000Z",
@@ -251,5 +251,22 @@ describe("OpenPass Web/PWA Rust WASM Argon2id + XChaCha20-Poly1305 VaultEngine",
     expect(merged.items).toHaveLength(2);
     expect(merged.items.some((i) => i.login?.password === "local-pw")).toBe(true);
     expect(merged.items.some((i) => i.login?.password === "remote-pw")).toBe(true);
+  });
+
+  it("rejects downgraded envelopes, swapped vault ids, and merge across vaults", async () => {
+    const engine = new WasmVaultEngine();
+    const { session } = await engine.createVault("Sec", "MasterPass#2026!");
+    expect(() => validateEnvelopeStructure({ ...session.envelope, version: 2 })).toThrow();
+    await expect(
+      engine.unlockVault({ ...session.envelope, vault_id: "660e8400-e29b-41d4-a716-446655440001" }, "MasterPass#2026!")
+    ).rejects.toThrow();
+    expect(() =>
+      mergeVaultPayloads(
+        { ...session.payload, vault_id: session.envelope.vault_id },
+        { ...session.payload, vault_id: "660e8400-e29b-41d4-a716-446655440001" }
+      )
+    ).toThrow();
+    engine.lockSession(session);
+    expect(Array.from(session.vaultKeyBytes).every((b) => b === 0)).toBe(true);
   });
 });

@@ -71,6 +71,15 @@ export interface VaultCryptoEngine {
 }
 
 const ALLOWED_CIPHERS = new Set(["xchacha20-poly1305", "aes-256-gcm"]);
+const UUID_RE =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
+const UTC_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
+const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+export const MAX_VAULT_FILE_BYTES = 32 * 1024 * 1024;
+
+function decodedBase64Length(value: string): number {
+  return Math.floor((value.replace(/=+$/, "").length * 3) / 4);
+}
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
@@ -102,20 +111,50 @@ export function validateEnvelopeStructure(raw: unknown): VaultEnvelope {
   if (env.format !== "openpass.vault" || env.version !== 1) {
     throw new Error("不支持的密码库格式或版本（需要 openpass.vault v1）");
   }
-  if (!env.vault_id || typeof env.vault_id !== "string") {
+  if (!env.vault_id || typeof env.vault_id !== "string" || !UUID_RE.test(env.vault_id)) {
     throw new Error("密码库缺少合法 vault_id");
   }
-  if (typeof env.revision !== "number" || !Number.isInteger(env.revision) || env.revision < 1) {
+  if (typeof env.revision !== "number" || !Number.isInteger(env.revision) || env.revision < 0) {
     throw new Error("密码库 revision 非法");
+  }
+  if (typeof env.updated_at !== "string" || !UTC_TS_RE.test(env.updated_at)) {
+    throw new Error("密码库 updated_at 非法");
   }
   if (!env.kdf || env.kdf.algorithm !== "argon2id" || env.kdf.version !== 19) {
     throw new Error("不支持的 KDF 算法（需要 argon2id v19）");
   }
+  if (
+    typeof env.kdf.memory_kib !== "number" ||
+    env.kdf.memory_kib < 32 ||
+    env.kdf.memory_kib > 1_048_576 ||
+    typeof env.kdf.iterations !== "number" ||
+    env.kdf.iterations < 1 ||
+    env.kdf.iterations > 100 ||
+    typeof env.kdf.salt !== "string" ||
+    !BASE64_RE.test(env.kdf.salt) ||
+    decodedBase64Length(env.kdf.salt) !== 16
+  ) {
+    throw new Error("KDF 参数非法或超出安全上限");
+  }
   if (!env.cipher || !ALLOWED_CIPHERS.has(env.cipher.algorithm)) {
     throw new Error("不支持的加密算法");
   }
-  if (!env.ciphertext || typeof env.ciphertext !== "string") {
-    throw new Error("密码库缺少密文");
+  const expectedNonce = env.cipher.algorithm === "aes-256-gcm" ? 12 : 24;
+  if (
+    typeof env.cipher.nonce !== "string" ||
+    !BASE64_RE.test(env.cipher.nonce) ||
+    decodedBase64Length(env.cipher.nonce) !== expectedNonce
+  ) {
+    throw new Error("密码库 nonce 非法");
+  }
+  if (
+    !env.ciphertext ||
+    typeof env.ciphertext !== "string" ||
+    env.ciphertext.length > MAX_VAULT_FILE_BYTES ||
+    !BASE64_RE.test(env.ciphertext) ||
+    decodedBase64Length(env.ciphertext) < 16
+  ) {
+    throw new Error("密码库缺少密文或密文被截断");
   }
   return env as VaultEnvelope;
 }

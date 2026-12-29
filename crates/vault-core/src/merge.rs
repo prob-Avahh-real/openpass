@@ -141,7 +141,10 @@ fn merge_items(
                     } else {
                         (r, l, r_ver, l_ver)
                     };
-                    if tomb_ver > live_ver && canonical_content_hash_ignoring_delete(tombstone) == canonical_content_hash_ignoring_delete(live) {
+                    if tomb_ver > live_ver
+                        && canonical_content_hash_ignoring_delete(tombstone)
+                            == canonical_content_hash_ignoring_delete(live)
+                    {
                         out.push(tombstone.clone());
                     } else {
                         let mut kept = live.clone();
@@ -176,9 +179,7 @@ fn merge_items(
                         .unwrap_or("Untitled");
                     obj.insert(
                         "title".to_string(),
-                        Value::String(format!(
-                            "{old_title} (冲突副本 {conflict_timestamp_label})"
-                        )),
+                        Value::String(format!("{old_title} (冲突副本 {conflict_timestamp_label})")),
                     );
                 }
                 ensure_tag(&mut conflict_copy, "sync-conflict");
@@ -203,9 +204,7 @@ fn set_version(v: &mut Value, ver: u64) {
 }
 
 fn is_deleted(v: &Value) -> bool {
-    v.get("deleted_at")
-        .map(|x| !x.is_null())
-        .unwrap_or(false)
+    v.get("deleted_at").map(|x| !x.is_null()).unwrap_or(false)
 }
 
 fn item_updated_at(v: &Value) -> &str {

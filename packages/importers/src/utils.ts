@@ -1,4 +1,11 @@
 import type { CustomField, CustomFieldKind, ImportOptions } from "./types.js";
+import {
+  MAX_CSV_COLS,
+  MAX_CSV_ROWS,
+  MAX_FIELD_CHARS,
+  MAX_ZIP_ENTRIES,
+  MAX_ZIP_UNCOMPRESSED_BYTES,
+} from "./limits.js";
 
 const UUID_V4_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -100,7 +107,7 @@ export function pushCustomField(
   const value =
     valueRaw === null || valueRaw === undefined
       ? ""
-      : truncate(String(valueRaw), 4096);
+      : truncate(String(valueRaw), MAX_FIELD_CHARS);
   if (!label || !value) return;
   fields.push({ label, value, kind });
 }
@@ -147,6 +154,9 @@ export function parseCardExpiry(
  * quoted fields with embedded commas/newlines, and escaped "" quotes.
  */
 export function parseCsv(input: string): string[][] {
+  if (input.length > 16 * 1024 * 1024) {
+    throw new Error("CSV import exceeds maximum allowed size");
+  }
   const text = input.startsWith("\uFEFF") ? input.slice(1) : input;
   const rows: string[][] = [];
   let row: string[] = [];
@@ -181,16 +191,31 @@ export function parseCsv(input: string): string[][] {
           i++;
         }
         row.push(field);
+        if (row.length > MAX_CSV_COLS) {
+          throw new Error("CSV import exceeds maximum column count");
+        }
         rows.push(row);
+        if (rows.length > MAX_CSV_ROWS) {
+          throw new Error("CSV import exceeds maximum row count");
+        }
         row = [];
         field = "";
       } else if (ch === "\n") {
         row.push(field);
+        if (row.length > MAX_CSV_COLS) {
+          throw new Error("CSV import exceeds maximum column count");
+        }
         rows.push(row);
+        if (rows.length > MAX_CSV_ROWS) {
+          throw new Error("CSV import exceeds maximum row count");
+        }
         row = [];
         field = "";
       } else {
         field += ch;
+        if (field.length > MAX_FIELD_CHARS * 4) {
+          throw new Error("CSV field exceeds maximum allowed size");
+        }
       }
     }
   }
@@ -244,6 +269,12 @@ export async function extractZipEntry(
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   const cdOffset = view.getUint32(eocdOffset + 16, true);
+  if (totalEntries > MAX_ZIP_ENTRIES) {
+    throw new Error("ZIP archive exceeds maximum entry count");
+  }
+  if (cdOffset >= bytes.byteLength) {
+    throw new Error("Invalid ZIP archive: Central Directory offset out of range");
+  }
 
   let pos = cdOffset;
   for (let i = 0; i < totalEntries; i++) {
@@ -252,6 +283,7 @@ export async function extractZipEntry(
     }
     const compressionMethod = view.getUint16(pos + 10, true);
     const compressedSize = view.getUint32(pos + 20, true);
+    const uncompressedSize = view.getUint32(pos + 24, true);
     const nameLen = view.getUint16(pos + 28, true);
     const extraLen = view.getUint16(pos + 30, true);
     const commentLen = view.getUint16(pos + 32, true);
@@ -261,6 +293,12 @@ export async function extractZipEntry(
     pos += 46 + nameLen + extraLen + commentLen;
 
     if (entryName !== targetName) continue;
+    if (entryName.includes("..") || entryName.startsWith("/") || entryName.includes("\\")) {
+      throw new Error("ZIP entry path is not allowed");
+    }
+    if (uncompressedSize > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new Error("ZIP entry exceeds maximum uncompressed size");
+    }
 
     if (
       localHeaderOffset + 30 > bytes.byteLength ||
@@ -271,9 +309,15 @@ export async function extractZipEntry(
     const localNameLen = view.getUint16(localHeaderOffset + 26, true);
     const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
     const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    if (dataStart + compressedSize > bytes.byteLength) {
+      throw new Error(`Invalid ZIP archive: truncated entry data for ${targetName}`);
+    }
     const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
 
     if (compressionMethod === 0) {
+      if (compressed.byteLength > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        throw new Error("ZIP entry exceeds maximum uncompressed size");
+      }
       return new Uint8Array(compressed);
     }
     if (compressionMethod === 8) {
@@ -289,6 +333,9 @@ export async function extractZipEntry(
         if (done) break;
         chunks.push(value);
         total += value.byteLength;
+        if (total > MAX_ZIP_UNCOMPRESSED_BYTES) {
+          throw new Error("ZIP entry exceeds maximum uncompressed size");
+        }
       }
       const out = new Uint8Array(total);
       let offset = 0;

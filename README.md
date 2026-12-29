@@ -8,6 +8,7 @@
   - KDF：Argon2id（生产默认 `64 MiB / 3 iterations / p=1`）+ HKDF-SHA256 域隔离。
   - AEAD：XChaCha20-Poly1305 / AES-256-GCM，每次保存生成全新 CSPRNG Nonce，信封元数据绑定定稿 AAD（`openpass.vault:v1:<vault_id>:<revision>:<updated_at>:<cipher.algorithm>`）防篡改与防回滚。
   - 防锁死：内置 `OPRK-...` 应急恢复密钥（Emergency Kit），支持单设备丢失后的离线恢复与主密码轮换，锁定后自动 `zeroize` 清零内存密钥。
+  - 生产加固：严格信封校验、KDF 上下限、导入/同步尺寸与 URL 安全闸、CSP 与扩展消息来源校验。完整威胁模型见 `docs/THREAT-MODEL.md`。**尚未完成独立第三方安全审计。**
   - 2FA：RFC 6238 TOTP（SHA1/SHA256/SHA512、6/7/8 位）与 RFC 4226 HOTP，原生支持 `otpauth://` URI 解析与实时倒计时。
 - **零成本多端同步（`packages/sync-adapters`）**：
   - 支持 **本地目录 / iCloud Drive**（File System Access API）、**WebDAV**（`ETag`/`If-Match` CAS）、**Git**（GitHub / Gitea / GitLab Contents API + SHA CAS）。

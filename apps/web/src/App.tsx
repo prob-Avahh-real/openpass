@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { VaultItem } from "@openpass/importers";
 import {
   defaultVaultEngine,
+  MAX_VAULT_FILE_BYTES,
   validateEnvelopeStructure,
   type UnlockedVaultSession,
   type VaultEnvelope,
@@ -70,6 +71,7 @@ export function App() {
     setShowImportExport(false);
     setMasterPassword("");
     setRecoveryKeyInput("");
+    setAuthMode("unlock");
   }, []);
 
   // Idle auto-lock timer
@@ -85,9 +87,16 @@ export function App() {
     resetIdle();
     const events = ["pointerdown", "keydown", "scroll"];
     for (const ev of events) window.addEventListener(ev, resetIdle, { passive: true });
+    const onHide = () => {
+      if (document.visibilityState === "hidden") lockVault();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", lockVault);
     return () => {
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
       for (const ev of events) window.removeEventListener(ev, resetIdle);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", lockVault);
     };
   }, [session, prefs.autoLockMinutes, lockVault]);
 
@@ -107,7 +116,17 @@ export function App() {
           if (clipboardTimerRef.current) window.clearInterval(clipboardTimerRef.current);
           clipboardTimerRef.current = null;
           setClipboardNotice(null);
-          void navigator.clipboard?.writeText("").catch(() => {});
+          void navigator.clipboard
+            ?.readText()
+            .then((current) => {
+              if (current === value) {
+                return navigator.clipboard.writeText("");
+              }
+              return undefined;
+            })
+            .catch(() => {
+              void navigator.clipboard?.writeText("").catch(() => {});
+            });
         } else {
           setClipboardNotice({ label, secondsLeft: left });
         }
@@ -201,6 +220,9 @@ export function App() {
     if (!file) return;
     setAuthError(null);
     try {
+      if (file.size > MAX_VAULT_FILE_BYTES) {
+        throw new Error("密码库文件超过大小上限");
+      }
       const parsed = validateEnvelopeStructure(JSON.parse(await file.text()));
       saveEncryptedEnvelope(parsed);
       setStoredEnvelope(parsed);
@@ -215,6 +237,9 @@ export function App() {
     if (!file || !session) return;
     setSyncNotice(null);
     try {
+      if (file.size > MAX_VAULT_FILE_BYTES) {
+        throw new Error("密码库文件超过大小上限");
+      }
       const remoteEnv = validateEnvelopeStructure(JSON.parse(await file.text()));
       const pw = window.prompt("请输入待合并 .opvault 文件的主密码：");
       if (!pw) return;
@@ -319,6 +344,7 @@ export function App() {
                 <input
                   className="input"
                   type="password"
+                  autoComplete="current-password"
                   autoFocus
                   value={masterPassword}
                   onChange={(e) => setMasterPassword(e.target.value)}
@@ -345,6 +371,7 @@ export function App() {
                 <input
                   className="input"
                   type="password"
+                  autoComplete="new-password"
                   value={masterPassword}
                   onChange={(e) => setMasterPassword(e.target.value)}
                 />
@@ -354,6 +381,7 @@ export function App() {
                 <input
                   className="input"
                   type="password"
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />

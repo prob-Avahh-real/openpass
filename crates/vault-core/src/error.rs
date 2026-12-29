@@ -41,6 +41,9 @@ pub enum VaultError {
     #[error("random number generation failed: {0}")]
     RngError(String),
 
+    #[error("payload exceeds maximum allowed size")]
+    PayloadTooLarge,
+
     #[error("serialization error: {0}")]
     Serialization(#[from] serde_json::Error),
 }

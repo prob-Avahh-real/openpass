@@ -21,6 +21,7 @@ import {
   toUtcIso8601,
   truncate,
 } from "./utils.js";
+import { assertImportByteSize, assertItemCount, parseJsonSafe } from "./limits.js";
 
 /**
  * Import 1Password CSV exports (supports 1Password 7 & 8 column naming variants).
@@ -82,6 +83,7 @@ export function importOnePasswordCsv(
   );
 
   const dataRows = rows.slice(1);
+  assertItemCount(dataRows.length, "1Password CSV import");
 
   for (let i = 0; i < dataRows.length; i++) {
     const row = dataRows[i]!;
@@ -283,7 +285,7 @@ export function importOnePassword1PuxJson(
 
   let data: OnePuxData;
   try {
-    data = JSON.parse(jsonText.replace(/^\uFEFF/, "")) as OnePuxData;
+    data = parseJsonSafe(jsonText.replace(/^\uFEFF/, "")) as OnePuxData;
   } catch (err) {
     errors.push({
       code: "INVALID_JSON",
@@ -323,6 +325,7 @@ export function importOnePassword1PuxJson(
 
       for (const raw of vaultItems) {
         total++;
+        assertItemCount(total, "1Password 1PUX import");
         const isDeleted = raw.trashed === true || raw.state === "archived";
         if (isDeleted && !includeTrashed) {
           continue;
@@ -586,6 +589,7 @@ export async function importOnePassword1Pux(
     archiveBytes instanceof Uint8Array
       ? archiveBytes
       : new Uint8Array(archiveBytes);
+  assertImportByteSize(bytes, "1Password .1pux import");
 
   try {
     const entry = await extractZipEntry(bytes, "export.data");

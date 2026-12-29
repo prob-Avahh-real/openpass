@@ -50,6 +50,10 @@ export function ImportExportModal({
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 32 * 1024 * 1024) {
+      setError("导入文件超过 32 MiB 上限");
+      return;
+    }
     const buf = await file.arrayBuffer();
     await runImport(buf);
   };

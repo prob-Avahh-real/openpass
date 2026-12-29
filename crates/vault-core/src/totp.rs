@@ -3,13 +3,20 @@ use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha1::Sha1;
 use sha2::{Sha256, Sha512};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
+use crate::aead::constant_time_eq;
 use crate::error::{VaultError, VaultResult};
 
 type HmacSha1 = Hmac<Sha1>;
 type HmacSha256 = Hmac<Sha256>;
 type HmacSha512 = Hmac<Sha512>;
+
+pub const MIN_OTP_SECRET_BYTES: usize = 10;
+pub const MAX_OTP_SECRET_BYTES: usize = 128;
+pub const MAX_TOTP_PERIOD: u64 = 300;
+pub const MAX_OTPAUTH_URI_LEN: usize = 2048;
+pub const DEFAULT_TOTP_WINDOW: u64 = 1;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "UPPERCASE")]
@@ -75,8 +82,15 @@ pub fn decode_base32_secret(input: &str) -> VaultResult<(String, Zeroizing<Vec<u
     let decoded = BASE32_NOPAD
         .decode(normalized.as_bytes())
         .map_err(|e| VaultError::InvalidOtp(format!("invalid Base32 secret: {e}")))?;
-    if decoded.is_empty() {
-        return Err(VaultError::InvalidOtp("decoded OTP secret is empty".to_string()));
+    if decoded.len() < MIN_OTP_SECRET_BYTES {
+        return Err(VaultError::InvalidOtp(format!(
+            "decoded OTP secret must be at least {MIN_OTP_SECRET_BYTES} bytes"
+        )));
+    }
+    if decoded.len() > MAX_OTP_SECRET_BYTES {
+        return Err(VaultError::InvalidOtp(format!(
+            "decoded OTP secret exceeds {MAX_OTP_SECRET_BYTES} bytes"
+        )));
     }
     Ok((normalized, Zeroizing::new(decoded)))
 }
@@ -93,8 +107,13 @@ pub fn generate_hotp_raw(
             "digits must be 6, 7, or 8; got {digits}"
         )));
     }
+    if secret.len() < MIN_OTP_SECRET_BYTES || secret.len() > MAX_OTP_SECRET_BYTES {
+        return Err(VaultError::InvalidOtp(
+            "OTP secret length is outside the allowed range".to_string(),
+        ));
+    }
     let counter_bytes = counter.to_be_bytes();
-    let hmac_bytes: Vec<u8> = match algorithm {
+    let mut hmac_bytes: Vec<u8> = match algorithm {
         OtpAlgorithm::Sha1 => {
             let mut mac = <HmacSha1 as Mac>::new_from_slice(secret)
                 .map_err(|e| VaultError::InvalidOtp(e.to_string()))?;
@@ -116,14 +135,33 @@ pub fn generate_hotp_raw(
     };
 
     let offset = (hmac_bytes[hmac_bytes.len() - 1] & 0x0f) as usize;
+    if offset + 3 >= hmac_bytes.len() {
+        hmac_bytes.zeroize();
+        return Err(VaultError::InvalidOtp(
+            "HOTP truncation offset out of range".to_string(),
+        ));
+    }
     let binary = (((hmac_bytes[offset] & 0x7f) as u32) << 24)
         | ((hmac_bytes[offset + 1] as u32) << 16)
         | ((hmac_bytes[offset + 2] as u32) << 8)
         | (hmac_bytes[offset + 3] as u32);
+    hmac_bytes.zeroize();
 
     let modulo = 10u32.pow(digits);
     let otp = binary % modulo;
     Ok(format!("{:0width$}", otp, width = digits as usize))
+}
+
+/// RFC 4226 HOTP verification with constant-time code comparison.
+pub fn verify_hotp(
+    secret_base32: &str,
+    counter: u64,
+    digits: u32,
+    algorithm: OtpAlgorithm,
+    candidate: &str,
+) -> VaultResult<bool> {
+    let expected = generate_hotp(secret_base32, counter, digits, algorithm)?;
+    Ok(constant_time_eq(expected.as_bytes(), candidate.as_bytes()))
 }
 
 pub fn generate_hotp(
@@ -144,8 +182,10 @@ pub fn generate_totp_raw(
     digits: u32,
     algorithm: OtpAlgorithm,
 ) -> VaultResult<TotpCode> {
-    if period == 0 {
-        return Err(VaultError::InvalidOtp("period must be > 0".to_string()));
+    if period == 0 || period > MAX_TOTP_PERIOD {
+        return Err(VaultError::InvalidOtp(format!(
+            "period must be in 1..={MAX_TOTP_PERIOD}"
+        )));
     }
     let time_step = unix_time / period;
     let remaining_seconds = period - (unix_time % period);
@@ -169,9 +209,50 @@ pub fn generate_totp(
     generate_totp_raw(&raw, unix_time, period, digits, algorithm)
 }
 
+/// RFC 6238 TOTP verification across ±`window` steps with constant-time compares.
+pub fn verify_totp(
+    secret_base32: &str,
+    unix_time: u64,
+    period: u64,
+    digits: u32,
+    algorithm: OtpAlgorithm,
+    candidate: &str,
+    window: u64,
+) -> VaultResult<bool> {
+    if period == 0 || period > MAX_TOTP_PERIOD {
+        return Err(VaultError::InvalidOtp(format!(
+            "period must be in 1..={MAX_TOTP_PERIOD}"
+        )));
+    }
+    let (_, raw) = decode_base32_secret(secret_base32)?;
+    let time_step = unix_time / period;
+    let window = window.min(10);
+    let mut matched = false;
+    for delta in 0..=window {
+        for step in [
+            time_step.saturating_sub(delta),
+            time_step.saturating_add(delta),
+        ] {
+            let code = generate_hotp_raw(&raw, step, digits, algorithm)?;
+            if constant_time_eq(code.as_bytes(), candidate.as_bytes()) {
+                matched = true;
+            }
+            if delta == 0 {
+                break;
+            }
+        }
+    }
+    Ok(matched)
+}
+
 /// Parse an `otpauth://totp/...` or `otpauth://hotp/...` URI.
 pub fn parse_otpauth_uri(uri: &str) -> VaultResult<OtpConfig> {
     let trimmed = uri.trim();
+    if trimmed.len() > MAX_OTPAUTH_URI_LEN {
+        return Err(VaultError::InvalidOtp(
+            "otpauth URI exceeds maximum length".to_string(),
+        ));
+    }
     let rest = trimmed
         .strip_prefix("otpauth://")
         .ok_or_else(|| VaultError::InvalidOtp("URI must start with otpauth://".to_string()))?;
@@ -193,10 +274,7 @@ pub fn parse_otpauth_uri(uri: &str) -> VaultResult<OtpConfig> {
 
     let label = percent_decode(label_enc)?;
     let (label_issuer, account) = match label.split_once(':') {
-        Some((iss, acc)) => (
-            non_empty_trimmed(iss),
-            non_empty_trimmed(acc),
-        ),
+        Some((iss, acc)) => (non_empty_trimmed(iss), non_empty_trimmed(acc)),
         None => (None, non_empty_trimmed(&label)),
     };
 
@@ -232,8 +310,10 @@ pub fn parse_otpauth_uri(uri: &str) -> VaultResult<OtpConfig> {
                 let p = val
                     .parse::<u64>()
                     .map_err(|_| VaultError::InvalidOtp(format!("invalid period: {val}")))?;
-                if p == 0 {
-                    return Err(VaultError::InvalidOtp("period must be > 0".to_string()));
+                if p == 0 || p > MAX_TOTP_PERIOD {
+                    return Err(VaultError::InvalidOtp(format!(
+                        "period must be in 1..={MAX_TOTP_PERIOD}"
+                    )));
                 }
                 period = Some(p);
             }
@@ -300,6 +380,8 @@ fn hex_val(b: u8) -> VaultResult<u8> {
         b'0'..=b'9' => Ok(b - b'0'),
         b'a'..=b'f' => Ok(b - b'a' + 10),
         b'A'..=b'F' => Ok(b - b'A' + 10),
-        _ => Err(VaultError::InvalidOtp("invalid hex escape in URI".to_string())),
+        _ => Err(VaultError::InvalidOtp(
+            "invalid hex escape in URI".to_string(),
+        )),
     }
 }

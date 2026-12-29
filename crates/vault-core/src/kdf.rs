@@ -5,7 +5,7 @@ use data_encoding::{BASE32_NOPAD, HEXLOWER_PERMISSIVE};
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::error::{VaultError, VaultResult};
 
@@ -14,11 +14,16 @@ pub const PROD_ITERATIONS: u32 = 3;
 pub const PROD_PARALLELISM: u32 = 1;
 pub const SALT_LEN: usize = 16;
 pub const KEY_LEN: usize = 32;
+/// Hard ceiling to prevent Argon2id memory-cost DoS from a malicious envelope.
+pub const MAX_MEMORY_KIB: u32 = 1_048_576;
+pub const MAX_ITERATIONS: u32 = 100;
+pub const MAX_PARALLELISM: u32 = 16;
 
 pub const HKDF_INFO_VAULT_KEY: &[u8] = b"openpass-v1-vault-key";
 pub const HKDF_INFO_RECOVERY_KEK: &[u8] = b"openpass-v1-recovery-kek";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct KdfParams {
     pub algorithm: String,
     pub version: u32,
@@ -46,10 +51,11 @@ impl KdfParams {
         let salt = BASE64_STD
             .decode(self.salt.as_bytes())
             .map_err(|e| VaultError::InvalidKdfParams(format!("invalid base64 salt: {e}")))?;
-        if salt.len() < 8 {
-            return Err(VaultError::InvalidKdfParams(
-                "salt must be at least 8 bytes".to_string(),
-            ));
+        if salt.len() != SALT_LEN {
+            return Err(VaultError::InvalidKdfParams(format!(
+                "salt must be exactly {SALT_LEN} bytes, got {}",
+                salt.len()
+            )));
         }
         Ok(salt)
     }
@@ -71,6 +77,15 @@ impl KdfParams {
             return Err(VaultError::InvalidKdfParams(
                 "Argon2id parameters below algorithmic minimum".to_string(),
             ));
+        }
+        if self.memory_kib > MAX_MEMORY_KIB
+            || self.iterations > MAX_ITERATIONS
+            || self.parallelism > MAX_PARALLELISM
+        {
+            return Err(VaultError::InvalidKdfParams(format!(
+                "Argon2id parameters exceed safety ceiling (memory_kib<={}, iterations<={}, parallelism<={})",
+                MAX_MEMORY_KIB, MAX_ITERATIONS, MAX_PARALLELISM
+            )));
         }
         if strict_production
             && (self.memory_kib < PROD_MEMORY_KIB
@@ -131,8 +146,8 @@ pub fn derive_master_key(
     strict_production: bool,
 ) -> VaultResult<Zeroizing<[u8; KEY_LEN]>> {
     kdf.validate(strict_production)?;
-    let salt = kdf.decode_salt()?;
-    derive_argon2id(
+    let mut salt = kdf.decode_salt()?;
+    let derived = derive_argon2id(
         password_utf8.as_bytes(),
         &salt,
         kdf.memory_kib,
@@ -140,10 +155,16 @@ pub fn derive_master_key(
         kdf.parallelism,
         None,
         None,
-    )
+    );
+    salt.zeroize();
+    derived
 }
 
-pub fn hkdf_sha256_32(ikm: &[u8], salt: &[u8], info: &[u8]) -> VaultResult<Zeroizing<[u8; KEY_LEN]>> {
+pub fn hkdf_sha256_32(
+    ikm: &[u8],
+    salt: &[u8],
+    info: &[u8],
+) -> VaultResult<Zeroizing<[u8; KEY_LEN]>> {
     let hk = Hkdf::<Sha256>::new(Some(salt), ikm);
     let mut okm = Zeroizing::new([0u8; KEY_LEN]);
     hk.expand(info, &mut *okm)

@@ -13,6 +13,29 @@ const MULTI_PART_TLDS = new Set([
   "co.jp",
   "com.au",
   "com.sg",
+  "co.nz",
+  "com.br",
+  "com.mx",
+  "co.in",
+  "com.tr",
+  "github.io",
+  "herokuapp.com",
+  "pages.dev",
+  "netlify.app",
+  "vercel.app",
+  "web.app",
+  "firebaseapp.com",
+  "azurewebsites.net",
+  "cloudfront.net",
+  "blogspot.com",
+  "appspot.com",
+  "workers.dev",
+  "trycloudflare.com",
+  "ngrok.io",
+  "ngrok-free.app",
+  "gitlab.io",
+  "bitbucket.io",
+  "s3.amazonaws.com",
 ]);
 
 export function parseSafeUrl(raw: string): URL | null {
@@ -31,6 +54,10 @@ export function extractRegistrableDomain(hostname: string): string {
   }
   const parts = lower.split(".");
   if (parts.length <= 2) return lower;
+  const lastThree = parts.length >= 3 ? `${parts[parts.length - 3]}.${parts[parts.length - 2]}.${parts[parts.length - 1]}` : "";
+  if (lastThree && MULTI_PART_TLDS.has(lastThree) && parts.length >= 4) {
+    return `${parts[parts.length - 4]}.${lastThree}`;
+  }
   const lastTwo = `${parts[parts.length - 2]}.${parts[parts.length - 1]}`;
   if (MULTI_PART_TLDS.has(lastTwo) && parts.length >= 3) {
     return `${parts[parts.length - 3]}.${lastTwo}`;
@@ -55,6 +82,11 @@ export function scoreUrlMatch(saved: LoginUrl, activeUrl: URL): number {
     return 0;
   }
 
+  // Never autofill credentials on public HTTP origins.
+  if (activeUrl.protocol === "http:" && !isLocalHost(activeUrl.hostname)) {
+    return 0;
+  }
+
   const savedUrl = parseSafeUrl(saved.uri);
   if (!savedUrl) return 0;
 
@@ -72,11 +104,11 @@ export function scoreUrlMatch(saved: LoginUrl, activeUrl: URL): number {
 
   switch (mode) {
     case "exact":
-      return activeUrl.href === savedUrl.href ? 100 : 0;
+      return activeUrl.origin === savedUrl.origin && activeUrl.href === savedUrl.href ? 100 : 0;
     case "starts_with":
-      return activeUrl.href.startsWith(savedUrl.href) ? 80 : 0;
+      return activeUrl.origin === savedUrl.origin && activeUrl.href.startsWith(savedUrl.href) ? 80 : 0;
     case "host":
-      return activeHost === savedHost && activeUrl.port === savedUrl.port ? 60 : 0;
+      return activeUrl.origin === savedUrl.origin ? 60 : 0;
     case "domain": {
       if (activeHost === savedHost) return 50;
       const activeReg = extractRegistrableDomain(activeHost);
