@@ -170,9 +170,10 @@ export interface SyncAdapter {
    - 浏览器侧支持 File System Access API（`FileSystemDirectoryHandle`），Node/桌面侧支持原生文件系统目录（如 macOS/iOS iCloud Drive 目录 `~/Library/Mobile Documents/com~apple~CloudDocs/OpenPass/`）。
    - 写入采用原子替换（先写临时文件再重命名/覆盖），并在写入前通过 `expectedToken` / `ciphertextHash` 校验远端是否被并发修改。
 2. **WebDAV（`WebDavSyncAdapter`）**
-   - 仅使用标准 HTTP `GET` / `PUT` / `HEAD` / `MKCOL`（兼容 Nextcloud、坚果云、群晖 NAS、自建 WebDAV）。
+    - 仅使用标准 HTTP `GET` / `PUT` / `HEAD` / `MKCOL`（兼容 Nextcloud、坚果云、群晖 NAS、自建 WebDAV）。
    - 通过 `ETag` 与 `If-Match` 请求头实现乐观并发锁（CAS）；遇到 `412 Precondition Failed` 抛出 `SyncConflictError` 触发拉取合并重试。
    - 认证凭据仅存于客户端运行期或本地安全配置，绝不写入 `.opvault`。
+   - 公共主机必须 HTTPS；仅 loopback 与 RFC1918 局域网允许 HTTP（自建 NAS）。拒绝 URL 内嵌凭据、云 metadata 地址与自动重定向。
 3. **Git 加密快照（`GitSyncAdapter`）**
    - 支持 GitHub / Gitea / GitLab Contents HTTP API（浏览器 PWA 零原生依赖直连）及本地 Git 仓库适配器。
    - 将 `vault.opvault` 以加密快照形式提交到指定分支，以文件 `sha` 作为 `expectedToken` 做 CAS；遇到 `409 Conflict` / `422` 触发拉取合并重试。
@@ -214,4 +215,9 @@ export interface SyncAdapter {
 
 - **密钥擦除**：Rust 内核中 `MasterKey`、`VaultKey`、`RecoveryKEK` 及明文缓冲区必须使用 `zeroize` 在锁定或 Drop 时清零。
 - **剪贴板与自动锁定**：前端（PWA / MV3 扩展）复制敏感字段后默认 30 秒清空剪贴板，空闲超时自动锁定。
-- **防降级校验**：加载外部 `.opvault` 时必须校验 `format === "openpass.vault"`、`version === 1`、`cipher.algorithm` 在白名单内，且生产模式下拒绝弱 KDF 参数。
+- **防降级校验**：加载外部 `.opvault` 时必须校验 `format === "openpass.vault"`、`version === 1`、`vault_id` 为 UUID、`updated_at` 为 UTC `Z` 时间戳、salt 恰好 16 字节、nonce 长度与算法匹配、密文至少包含 16 字节 tag、`cipher.algorithm` 在白名单内，且生产模式下拒绝弱 KDF 参数。
+- **结构封闭**：信封、KDF、cipher、recovery 对象拒绝未知字段（`additionalProperties: false`）。
+- **KDF 上限**：`memory_kib <= 1048576`、`iterations <= 100`、`parallelism <= 16`，防止恶意信封触发内存/CPU DoS。测试向量可使用较低成本，但生产解锁必须 `strict_kdf = true`。
+- **尺寸上限**：信封 JSON ≤ 32 MiB，解密后明文 ≤ 16 MiB，条目数 ≤ 50,000。
+- **AAD 范围**：当前 v1 将整个 `VaultPayload` 作为单一 AEAD 消息。条目 ID 位于密文内部，因此无法在不破坏 tag 的情况下做跨条目密文替换。跨库替换由 AAD 中的 `vault_id` 与解密后的 payload `vault_id` 双重拒绝。
+- **同步传输**：远端适配器只读写密文信封；公共网络必须 HTTPS；禁止路径穿越文件名与自动跟随重定向。

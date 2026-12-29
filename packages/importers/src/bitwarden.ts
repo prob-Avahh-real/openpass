@@ -21,6 +21,7 @@ import {
   toUtcIso8601,
   truncate,
 } from "./utils.js";
+import { assertItemCount, parseJsonSafe } from "./limits.js";
 
 interface BitwardenExport {
   encrypted?: boolean;
@@ -110,7 +111,7 @@ export function importBitwardenJson(
 
   let data: BitwardenExport;
   try {
-    data = JSON.parse(jsonText.replace(/^\uFEFF/, "")) as BitwardenExport;
+    data = parseJsonSafe(jsonText.replace(/^\uFEFF/, "")) as BitwardenExport;
   } catch (err) {
     errors.push({
       code: "INVALID_JSON",
@@ -168,6 +169,7 @@ export function importBitwardenJson(
   }
 
   const includeTrashed = options?.includeTrashed ?? true;
+  assertItemCount(data.items.length, "Bitwarden import");
 
   for (let i = 0; i < data.items.length; i++) {
     const raw = data.items[i]!;

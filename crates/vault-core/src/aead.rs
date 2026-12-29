@@ -4,13 +4,15 @@ use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use data_encoding::HEXLOWER;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::error::{VaultError, VaultResult};
 
 pub const XCHACHA20_NONCE_LEN: usize = 24;
 pub const AES_GCM_NONCE_LEN: usize = 12;
 pub const AUTH_TAG_LEN: usize = 16;
+/// Maximum UTF-8 vault plaintext accepted by AEAD seal/open (16 MiB).
+pub const MAX_PLAINTEXT_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CipherAlgorithm {
@@ -49,6 +51,7 @@ impl CipherAlgorithm {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct CipherParams {
     pub algorithm: String,
     pub nonce: String,
@@ -82,7 +85,13 @@ pub fn encrypt_aead(
             nonce.len()
         )));
     }
-    let payload = Payload { msg: plaintext, aad };
+    if plaintext.len() > MAX_PLAINTEXT_BYTES {
+        return Err(VaultError::PayloadTooLarge);
+    }
+    let payload = Payload {
+        msg: plaintext,
+        aad,
+    };
     match algorithm {
         CipherAlgorithm::XChaCha20Poly1305 => {
             let cipher = XChaCha20Poly1305::new(key.into());
@@ -111,6 +120,9 @@ pub fn decrypt_aead(
     if nonce.len() != algorithm.nonce_len() || ciphertext_and_tag.len() < AUTH_TAG_LEN {
         return Err(VaultError::DecryptionError);
     }
+    if ciphertext_and_tag.len() > MAX_PLAINTEXT_BYTES + AUTH_TAG_LEN {
+        return Err(VaultError::DecryptionError);
+    }
     let payload = Payload {
         msg: ciphertext_and_tag,
         aad,
@@ -132,6 +144,20 @@ pub fn decrypt_aead(
         }
     };
     Ok(Zeroizing::new(pt))
+}
+
+/// Constant-time equality for secret/MAC/OTP material.
+pub fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    bool::from(subtle::ConstantTimeEq::ct_eq(left, right))
+}
+
+/// Best-effort wipe of a UTF-8 secret that will not be reused.
+pub fn zeroize_string(value: &mut String) {
+    let mut bytes = std::mem::take(value).into_bytes();
+    bytes.zeroize();
 }
 
 pub fn sha256_hex(input: &[u8]) -> String {

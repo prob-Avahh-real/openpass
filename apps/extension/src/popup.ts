@@ -52,18 +52,54 @@ function ensureWasm(): Promise<void> {
   return pending;
 }
 
-async function decryptEnvelopeWasm(env: EnvelopeLike, password: string): Promise<VaultPayload> {
-  if (env.format !== "openpass.vault" || env.version !== 1) {
+const MAX_VAULT_FILE_BYTES = 32 * 1024 * 1024;
+
+function isEnvelopeLike(value: unknown): value is EnvelopeLike {
+  if (!value || typeof value !== "object") return false;
+  const env = value as Partial<EnvelopeLike>;
+  return env.format === "openpass.vault" && env.version === 1 && typeof env.ciphertext === "string";
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function decryptEnvelopeWasm(
+  env: EnvelopeLike,
+  password: string
+): Promise<{ payload: VaultPayload; keyBytes: Uint8Array }> {
+  if (!isEnvelopeLike(env)) {
     throw new Error("仅支持 OpenPass v1 加密信封");
   }
   await ensureWasm();
   try {
     const raw = unlock_vault_with_password(JSON.stringify(env), password, true);
     const parsed = JSON.parse(raw) as { plaintext_json: string; vault_key_base64: string };
-    return JSON.parse(parsed.plaintext_json) as VaultPayload;
+    return {
+      payload: JSON.parse(parsed.plaintext_json) as VaultPayload,
+      keyBytes: base64ToBytes(parsed.vault_key_base64),
+    };
   } catch {
     throw new Error("主密码错误或密文校验失败");
   }
+}
+
+async function copySecretWithClear(value: string, button?: HTMLButtonElement): Promise<void> {
+  await navigator.clipboard.writeText(value);
+  if (button) button.textContent = "已复制";
+  window.setTimeout(() => {
+    void navigator.clipboard
+      .readText()
+      .then((current) => {
+        if (current === value) return navigator.clipboard.writeText("");
+        return undefined;
+      })
+      .catch(() => navigator.clipboard.writeText("").catch(() => undefined));
+    if (button) button.textContent = button.dataset.label ?? button.textContent;
+  }, 30_000);
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -124,8 +160,13 @@ async function render(): Promise<void> {
       const file = fileInput.files?.[0];
       if (!file) return;
       try {
+        if (file.size > MAX_VAULT_FILE_BYTES) {
+          errBox.textContent = "";
+          errBox.append(el("div", { className: "error", text: "密码库文件超过大小上限" }));
+          return;
+        }
         const parsed = JSON.parse(await file.text()) as EnvelopeLike;
-        if (parsed.format !== "openpass.vault" || parsed.version !== 1) {
+        if (!isEnvelopeLike(parsed)) {
           errBox.textContent = "";
           errBox.append(el("div", { className: "error", text: "不是有效的 .opvault 文件" }));
           return;
@@ -149,9 +190,14 @@ async function render(): Promise<void> {
       unlockBtn.disabled = true;
       unlockBtn.textContent = "Argon2id 解密中...";
       try {
-        const payload = await decryptEnvelopeWasm(env, pwInput.value);
+        const unlocked = await decryptEnvelopeWasm(env, pwInput.value);
         pwInput.value = "";
-        await chrome.runtime.sendMessage({ type: "SET_UNLOCKED_PAYLOAD", payload });
+        await chrome.runtime.sendMessage({
+          type: "SET_UNLOCKED_PAYLOAD",
+          payload: unlocked.payload,
+          keyBytes: Array.from(unlocked.keyBytes),
+        });
+        unlocked.keyBytes.fill(0);
         void render();
       } catch (err) {
         errBox.textContent = "";
@@ -216,9 +262,15 @@ async function render(): Promise<void> {
     });
 
     const copyBtn = el("button", { className: "btn", text: "复制密码" });
+    copyBtn.dataset.label = "复制密码";
     copyBtn.addEventListener("click", async () => {
-      if (item.login?.password) {
-        await navigator.clipboard.writeText(item.login.password);
+      const secret = await chrome.runtime.sendMessage<{ ok: boolean; value?: string }>({
+        type: "GET_SECRET",
+        itemId: item.id,
+        field: "password",
+      });
+      if (secret.ok && secret.value) {
+        await copySecretWithClear(secret.value, copyBtn);
       }
     });
 
@@ -226,17 +278,24 @@ async function render(): Promise<void> {
 
     if (item.totp?.secret) {
       const totpBtn = el("button", { className: "btn", text: "2FA" });
+      totpBtn.dataset.label = "2FA";
       totpBtn.addEventListener("click", async () => {
+        const secret = await chrome.runtime.sendMessage<{ ok: boolean; value?: string }>({
+          type: "GET_SECRET",
+          itemId: item.id,
+          field: "totp",
+        });
+        if (!secret.ok || !secret.value) return;
         await ensureWasm();
         const raw = generate_totp(
-          item.totp!.secret,
+          secret.value,
           Math.floor(Date.now() / 1000),
           item.totp!.period ?? 30,
           item.totp!.digits ?? 6,
           item.totp!.algorithm ?? "SHA1"
         );
         const parsed = JSON.parse(raw) as { code: string };
-        await navigator.clipboard.writeText(parsed.code);
+        await copySecretWithClear(parsed.code, totpBtn);
         totpBtn.textContent = parsed.code;
       });
       actions.append(totpBtn);

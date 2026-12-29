@@ -14,6 +14,14 @@ import {
   type VaultEnvelope,
   type WriteResult,
 } from '../types.js';
+import {
+  assertSafeRemoteUrl,
+  readResponseTextLimited,
+  sanitizeGitFilePath,
+  sanitizeGitRepo,
+  sanitizeVaultFilename,
+  secureFetchInit,
+} from '../url-guard.js';
 
 export type GitProvider = 'github' | 'gitlab';
 
@@ -75,13 +83,17 @@ export class GitSyncAdapter implements SyncAdapter {
 
   constructor(options: GitSyncOptions) {
     this.provider = options.provider ?? 'github';
-    this.apiBaseUrl = (
+    const apiBaseUrl = (
       options.apiBaseUrl ??
       (this.provider === 'gitlab' ? 'https://gitlab.com/api/v4' : 'https://api.github.com')
     ).replace(/\/+$/, '');
-    this.repo = options.repo;
+    this.apiBaseUrl = assertSafeRemoteUrl(apiBaseUrl, 'Git apiBaseUrl').toString().replace(/\/+$/, '');
+    this.repo = sanitizeGitRepo(this.provider, options.repo);
     this.branch = options.branch ?? 'main';
-    this.filePath = options.filePath ?? 'vault.opvault';
+    if (!this.branch || this.branch.includes('..') || this.branch.includes('\\')) {
+      throw new SyncError('Git branch name is invalid', 'UNSAFE_PATH');
+    }
+    this.filePath = sanitizeGitFilePath(options.filePath ?? 'vault.opvault');
     this.token = options.token;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.now = options.now ?? (() => new Date());
@@ -124,10 +136,13 @@ export class GitSyncAdapter implements SyncAdapter {
   }
 
   async readRemote(): Promise<RemoteSnapshot | null> {
-    const res = await this.fetchImpl(this.buildUrl(this.filePath, true), {
-      method: 'GET',
-      headers: this.headers(),
-    });
+    const res = await this.fetchImpl(
+      this.buildUrl(this.filePath, true),
+      secureFetchInit({
+        method: 'GET',
+        headers: this.headers(),
+      })
+    );
     if (res.status === 404) {
       return null;
     }
@@ -136,7 +151,8 @@ export class GitSyncAdapter implements SyncAdapter {
       throw new SyncError(`Git GET failed with HTTP ${res.status}`, 'GIT_ERROR');
     }
 
-    const body = (await res.json()) as {
+    const rawBody = await readResponseTextLimited(res);
+    const body = JSON.parse(rawBody) as {
       content?: string;
       sha?: string;
       last_commit_id?: string;
@@ -168,7 +184,7 @@ export class GitSyncAdapter implements SyncAdapter {
     envelope: VaultEnvelope,
     reason: string
   ): Promise<ConflictBackupResult> {
-    const backupName = `${dirname(this.filePath)}${formatConflictBackupFilename(envelope, this.now())}`;
+    const backupName = `${dirname(this.filePath)}${sanitizeVaultFilename(formatConflictBackupFilename(envelope, this.now()))}`;
     await this.commitFile(
       backupName,
       envelope,
@@ -198,11 +214,14 @@ export class GitSyncAdapter implements SyncAdapter {
       if (expectedToken) {
         payload['last_commit_id'] = expectedToken;
       }
-      const res = await this.fetchImpl(this.buildUrl(targetPath, false), {
-        method,
-        headers: this.headers(),
-        body: JSON.stringify(payload),
-      });
+      const res = await this.fetchImpl(
+        this.buildUrl(targetPath, false),
+        secureFetchInit({
+          method,
+          headers: this.headers(),
+          body: JSON.stringify(payload),
+        })
+      );
       this.checkAuth(res.status, method);
       if (res.status === 409 || res.status === 400) {
         throw new SyncConflictError(`GitLab ${method} conflict (HTTP ${res.status})`);
@@ -210,7 +229,7 @@ export class GitSyncAdapter implements SyncAdapter {
       if (!res.ok) {
         throw new SyncError(`GitLab ${method} failed with HTTP ${res.status}`, 'GIT_ERROR');
       }
-      const data = (await res.json()) as { commit_id?: string };
+      const data = JSON.parse(await readResponseTextLimited(res)) as { commit_id?: string };
       const ciphertextHash = await computeCiphertextHash(envelope.ciphertext);
       return { remoteToken: data.commit_id ?? ciphertextHash, ciphertextHash };
     }
@@ -224,11 +243,14 @@ export class GitSyncAdapter implements SyncAdapter {
       payload['sha'] = expectedToken;
     }
 
-    const res = await this.fetchImpl(this.buildUrl(targetPath, false), {
-      method: 'PUT',
-      headers: this.headers(),
-      body: JSON.stringify(payload),
-    });
+    const res = await this.fetchImpl(
+      this.buildUrl(targetPath, false),
+      secureFetchInit({
+        method: 'PUT',
+        headers: this.headers(),
+        body: JSON.stringify(payload),
+      })
+    );
     this.checkAuth(res.status, 'PUT');
     if (res.status === 409 || res.status === 422) {
       throw new SyncConflictError(`Git PUT conflict (HTTP ${res.status} SHA mismatch)`);
@@ -237,7 +259,7 @@ export class GitSyncAdapter implements SyncAdapter {
       throw new SyncError(`Git PUT failed with HTTP ${res.status}`, 'GIT_ERROR');
     }
 
-    const data = (await res.json()) as { content?: { sha?: string } };
+    const data = JSON.parse(await readResponseTextLimited(res)) as { content?: { sha?: string } };
     const ciphertextHash = await computeCiphertextHash(envelope.ciphertext);
     return {
       remoteToken: data.content?.sha ?? ciphertextHash,

@@ -14,6 +14,7 @@ import {
   sanitizeTitle,
   truncate,
 } from "./utils.js";
+import { assertImportTextSize, assertItemCount, MAX_OTPAUTH_URI_CHARS, parseJsonSafe } from "./limits.js";
 
 export interface ParsedOtpAuth {
   type: OtpType;
@@ -37,6 +38,9 @@ function normalizeAlgorithm(raw: string | null): OtpAlgorithm {
  */
 export function parseOtpAuthUri(rawUri: string): ParsedOtpAuth {
   const trimmed = rawUri.trim();
+  if (trimmed.length > MAX_OTPAUTH_URI_CHARS) {
+    throw new Error("otpauth:// URI exceeds maximum length");
+  }
   if (!trimmed.toLowerCase().startsWith("otpauth://")) {
     throw new Error("URI must start with otpauth://");
   }
@@ -208,6 +212,7 @@ export function importOtpAuthList(
   const warnings: ImportIssue[] = [];
   const errors: ImportIssue[] = [];
 
+  assertImportTextSize(text, "otpauth import");
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   let total = 0;
 
@@ -215,6 +220,7 @@ export function importOtpAuthList(
     const line = lines[i]!.trim();
     if (!line || line.startsWith("#")) continue;
     total++;
+    assertItemCount(total, "otpauth import");
 
     try {
       const parsed = parseOtpAuthUri(line);
@@ -294,7 +300,7 @@ export function importAuthyJson(
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(jsonText.replace(/^\uFEFF/, ""));
+    parsed = parseJsonSafe(jsonText.replace(/^\uFEFF/, ""));
   } catch (err) {
     errors.push({
       code: "INVALID_JSON",
@@ -336,6 +342,7 @@ export function importAuthyJson(
   }
 
   const includeTrashed = options?.includeTrashed ?? true;
+  assertItemCount(rawTokens.length, "Authy import");
 
   for (let i = 0; i < rawTokens.length; i++) {
     const entry = rawTokens[i];

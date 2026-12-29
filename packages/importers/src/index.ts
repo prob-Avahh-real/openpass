@@ -20,6 +20,11 @@ export {
   exportOnePasswordCsv,
 } from "./exporters.js";
 export { normalizeBase32Secret, parseCsv, serializeCsv } from "./utils.js";
+export {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_ITEMS,
+  MAX_IMPORT_TEXT_CHARS,
+} from "./limits.js";
 
 import type {
   ImportFormat,
@@ -35,13 +40,14 @@ import {
   importOnePasswordCsv,
 } from "./onepassword.js";
 import { importAuthyJson, importOtpAuthList } from "./otpauth.js";
+import { assertImportByteSize, assertImportTextSize, assertItemCount, parseJsonSafe } from "./limits.js";
 
 /**
  * Import an OpenPass VaultPayload JSON backup directly.
  */
 export function importOpenPassPlaintext(jsonText: string): ImportResult {
   try {
-    const parsed = JSON.parse(jsonText.replace(/^\uFEFF/, "")) as Partial<VaultPayload>;
+    const parsed = parseJsonSafe(jsonText.replace(/^\uFEFF/, "")) as Partial<VaultPayload>;
     if (parsed.schema_version !== 1 || !Array.isArray(parsed.items)) {
       return {
         format: "openpass-json",
@@ -57,6 +63,7 @@ export function importOpenPassPlaintext(jsonText: string): ImportResult {
         stats: { total: 0, imported: 0, skipped: 0 },
       };
     }
+    assertItemCount(parsed.items.length, "OpenPass JSON import");
     return {
       format: "openpass-json",
       items: parsed.items,
@@ -92,6 +99,7 @@ export function detectImportFormat(
 ): ImportFormat | null {
   if (input instanceof Uint8Array || input instanceof ArrayBuffer) {
     const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    assertImportByteSize(bytes);
     if (
       bytes.byteLength >= 4 &&
       bytes[0] === 0x50 &&
@@ -104,12 +112,13 @@ export function detectImportFormat(
     return detectImportFormat(new TextDecoder("utf-8").decode(bytes));
   }
 
+  assertImportTextSize(input);
   const trimmed = input.replace(/^\uFEFF/, "").trim();
   if (!trimmed) return null;
 
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
-      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const parsed = parseJsonSafe(trimmed) as Record<string, unknown>;
       if (Array.isArray(parsed)) {
         return "authy-json";
       }
@@ -157,7 +166,23 @@ export async function importAuto(
   input: string | Uint8Array | ArrayBuffer,
   options?: ImportOptions
 ): Promise<ImportResult> {
-  const format = detectImportFormat(input);
+  let format: ImportFormat | null;
+  try {
+    format = detectImportFormat(input);
+  } catch (err) {
+    return {
+      format: "openpass-json",
+      items: [],
+      warnings: [],
+      errors: [
+        {
+          code: "IMPORT_REJECTED",
+          message: err instanceof Error ? err.message : String(err),
+        },
+      ],
+      stats: { total: 0, imported: 0, skipped: 0 },
+    };
+  }
   if (!format) {
     return {
       format: "openpass-json",
@@ -174,30 +199,45 @@ export async function importAuto(
     };
   }
 
-  if (format === "onepassword-1pux") {
-    return importOnePassword1Pux(input as Uint8Array | ArrayBuffer, options);
-  }
+  try {
+    if (format === "onepassword-1pux") {
+      return await importOnePassword1Pux(input as Uint8Array | ArrayBuffer, options);
+    }
 
-  const text =
-    typeof input === "string"
-      ? input
-      : new TextDecoder("utf-8").decode(
-          input instanceof Uint8Array ? input : new Uint8Array(input)
-        );
+    const text =
+      typeof input === "string"
+        ? input
+        : new TextDecoder("utf-8").decode(
+            input instanceof Uint8Array ? input : new Uint8Array(input)
+          );
 
-  switch (format) {
-    case "onepassword-1pux-json":
-      return importOnePassword1PuxJson(text, options);
-    case "onepassword-csv":
-      return importOnePasswordCsv(text, options);
-    case "bitwarden-json":
-      return importBitwardenJson(text, options);
-    case "authy-json":
-      return importAuthyJson(text, options);
-    case "otpauth-uri":
-      return importOtpAuthList(text, options);
-    case "openpass-json":
-      return importOpenPassPlaintext(text);
+    switch (format) {
+      case "onepassword-1pux-json":
+        return importOnePassword1PuxJson(text, options);
+      case "onepassword-csv":
+        return importOnePasswordCsv(text, options);
+      case "bitwarden-json":
+        return importBitwardenJson(text, options);
+      case "authy-json":
+        return importAuthyJson(text, options);
+      case "otpauth-uri":
+        return importOtpAuthList(text, options);
+      case "openpass-json":
+        return importOpenPassPlaintext(text);
+    }
+  } catch (err) {
+    return {
+      format,
+      items: [],
+      warnings: [],
+      errors: [
+        {
+          code: "IMPORT_REJECTED",
+          message: err instanceof Error ? err.message : String(err),
+        },
+      ],
+      stats: { total: 0, imported: 0, skipped: 0 },
+    };
   }
 }
 

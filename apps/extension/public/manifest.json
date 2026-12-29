@@ -5,7 +5,7 @@
   "description": "Zero-knowledge offline-first password & 2FA manager (minimal MV3 permissions).",
   "permissions": ["storage", "activeTab", "alarms", "scripting"],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
   },
   "action": {
     "default_popup": "popup.html",

@@ -57,6 +57,9 @@ export function mergeVaultPayloads(
   remote: VaultPayload,
   nowIso: string = new Date().toISOString()
 ): { merged: VaultPayload; conflicts: number } {
+  if (local.vault_id !== remote.vault_id) {
+    throw new Error("拒绝合并不同 vault_id 的密码库");
+  }
   const localMap = new Map(local.items.map((item) => [item.id, item]));
   const remoteMap = new Map(remote.items.map((item) => [item.id, item]));
   const allIds = new Set([...localMap.keys(), ...remoteMap.keys()]);

@@ -12,6 +12,7 @@ import {
   type VaultEnvelope,
   type WriteResult,
 } from '../types.js';
+import { sanitizeVaultFilename } from '../url-guard.js';
 
 /**
  * Minimal structural subset of the Web File System Access API
@@ -60,7 +61,7 @@ export class LocalFileSyncAdapter implements SyncAdapter {
 
   constructor(options: LocalFileSyncOptions) {
     this.directory = options.directory;
-    this.filename = options.filename ?? 'vault.opvault';
+    this.filename = sanitizeVaultFilename(options.filename ?? 'vault.opvault');
     this.now = options.now ?? (() => new Date());
   }
 
@@ -115,7 +116,7 @@ export class LocalFileSyncAdapter implements SyncAdapter {
     envelope: VaultEnvelope,
     _reason: string
   ): Promise<ConflictBackupResult> {
-    const backupName = formatConflictBackupFilename(envelope, this.now());
+    const backupName = sanitizeVaultFilename(formatConflictBackupFilename(envelope, this.now()));
     const serialized = serializeEnvelope(envelope);
     const handle = await this.directory.getFileHandle(backupName, { create: true });
     const writable = await handle.createWritable();

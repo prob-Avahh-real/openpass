@@ -14,6 +14,12 @@ import {
   type VaultEnvelope,
   type WriteResult,
 } from '../types.js';
+import {
+  assertSafeRemoteUrl,
+  readResponseTextLimited,
+  sanitizeVaultFilename,
+  secureFetchInit,
+} from '../url-guard.js';
 
 export type WebDavAuth =
   | { type: 'basic'; username: string; password: string }
@@ -60,8 +66,9 @@ export class WebDavSyncAdapter implements SyncAdapter {
   private readonly now: () => Date;
 
   constructor(options: WebDavSyncOptions) {
-    this.baseUrl = options.baseUrl;
-    this.filename = options.filename ?? 'vault.opvault';
+    const parsed = assertSafeRemoteUrl(options.baseUrl, 'WebDAV baseUrl');
+    this.baseUrl = parsed.toString();
+    this.filename = sanitizeVaultFilename(options.filename ?? 'vault.opvault');
     this.auth = options.auth;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.now = options.now ?? (() => new Date());
@@ -88,10 +95,13 @@ export class WebDavSyncAdapter implements SyncAdapter {
    * Accepts 201 (Created), 405 (Method Not Allowed / already exists), 301/200.
    */
   async ensureCollection(): Promise<void> {
-    const res = await this.fetchImpl(this.baseUrl, {
-      method: 'MKCOL',
-      headers: this.buildHeaders(),
-    });
+    const res = await this.fetchImpl(
+      this.baseUrl,
+      secureFetchInit({
+        method: 'MKCOL',
+        headers: this.buildHeaders(),
+      })
+    );
     this.checkAuthStatus(res.status, 'MKCOL');
     if (![200, 201, 204, 301, 405].includes(res.status)) {
       throw new SyncError(`WebDAV MKCOL failed with HTTP ${res.status}`, 'WEBDAV_ERROR');
@@ -100,10 +110,13 @@ export class WebDavSyncAdapter implements SyncAdapter {
 
   async readRemote(): Promise<RemoteSnapshot | null> {
     const url = joinUrl(this.baseUrl, this.filename);
-    const res = await this.fetchImpl(url, {
-      method: 'GET',
-      headers: this.buildHeaders({ Accept: 'application/json' }),
-    });
+    const res = await this.fetchImpl(
+      url,
+      secureFetchInit({
+        method: 'GET',
+        headers: this.buildHeaders({ Accept: 'application/json' }),
+      })
+    );
     if (res.status === 404) {
       return null;
     }
@@ -112,7 +125,7 @@ export class WebDavSyncAdapter implements SyncAdapter {
       throw new SyncError(`WebDAV GET failed with HTTP ${res.status}`, 'WEBDAV_ERROR');
     }
 
-    const raw = await res.text();
+    const raw = await readResponseTextLimited(res);
     const envelope = parseEnvelope(raw);
     const ciphertextHash = await computeCiphertextHash(envelope.ciphertext);
     const etag = res.headers.get('etag') ?? undefined;
@@ -133,11 +146,14 @@ export class WebDavSyncAdapter implements SyncAdapter {
       extraHeaders['If-Match'] = expectedToken;
     }
 
-    const res = await this.fetchImpl(url, {
-      method: 'PUT',
-      headers: this.buildHeaders(extraHeaders),
-      body: serialized,
-    });
+    const res = await this.fetchImpl(
+      url,
+      secureFetchInit({
+        method: 'PUT',
+        headers: this.buildHeaders(extraHeaders),
+        body: serialized,
+      })
+    );
     this.checkAuthStatus(res.status, 'PUT');
     if (res.status === 412) {
       throw new SyncConflictError('WebDAV precondition failed (HTTP 412 If-Match mismatch)');
@@ -158,14 +174,17 @@ export class WebDavSyncAdapter implements SyncAdapter {
     envelope: VaultEnvelope,
     _reason: string
   ): Promise<ConflictBackupResult> {
-    const backupName = formatConflictBackupFilename(envelope, this.now());
+    const backupName = sanitizeVaultFilename(formatConflictBackupFilename(envelope, this.now()));
     const url = joinUrl(this.baseUrl, backupName);
     const serialized = serializeEnvelope(envelope);
-    const res = await this.fetchImpl(url, {
-      method: 'PUT',
-      headers: this.buildHeaders({ 'Content-Type': 'application/json; charset=utf-8' }),
-      body: serialized,
-    });
+    const res = await this.fetchImpl(
+      url,
+      secureFetchInit({
+        method: 'PUT',
+        headers: this.buildHeaders({ 'Content-Type': 'application/json; charset=utf-8' }),
+        body: serialized,
+      })
+    );
     this.checkAuthStatus(res.status, 'PUT backup');
     if (!res.ok) {
       throw new SyncError(`WebDAV backup PUT failed with HTTP ${res.status}`, 'WEBDAV_ERROR');
