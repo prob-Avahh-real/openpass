@@ -15,9 +15,10 @@
   - 远端仅存 `.opvault` 密文信封；双端离线分叉时自动保留远端冲突备份 `vault.conflict.<ts>.r<rev>.opvault` 并执行条目级零丢数据合并。
 - **无锁定迁移导入导出（`packages/importers`）**：
   - 支持 1Password `.1pux` / CSV、Bitwarden JSON、Authy 解密 JSON 与批量 `otpauth://` 导入，支持自动格式识别、增量去重与无锁定标准导出。
-- **全端交付（`apps/web`、`apps/extension`）**：
+- **全端交付（`apps/web`、`apps/extension`、`apps/desktop`）**：
   - `apps/web`：离线可用 PWA（桌面 + 移动浏览器通用）。
   - `apps/extension`：Chrome / Edge / Brave Manifest V3 最小权限扩展。
+  - `apps/desktop`：Tauri v2 原生桌面应用，macOS 提供 `OpenPass.app` / `.dmg`，支持 Finder 双击打开 `.opvault`。
 
 ## 目录结构
 ```text
@@ -30,7 +31,8 @@ openpass/
 │   └── importers/           # 1Password / Bitwarden / Authy / otpauth:// 导入导出
 ├── apps/
 │   ├── web/                 # 全端离线 PWA
-│   └── extension/           # Chrome/Edge/Brave MV3 浏览器扩展
+│   ├── extension/           # Chrome/Edge/Brave MV3 浏览器扩展
+│   └── desktop/             # Tauri v2 原生桌面应用（macOS .app / .dmg）
 ├── specs/
 │   ├── vault.schema.json    # .opvault 信封与明文负载 JSON Schema (v1)
 │   └── test-vectors/        # Argon2id / AEAD / RFC 6238 TOTP / RFC 4226 HOTP 黄金测试向量
@@ -68,6 +70,27 @@ pnpm -r build
 
 # 5. 运行跨包全链路 E2E 联调（导入 -> 64MiB Argon2id 加密 -> TOTP -> 恢复码 -> 双端冲突合并）
 node scripts/e2e-wave3-check.mjs
+```
+
+### macOS 桌面应用（Tauri v2）
+桌面端复用 `apps/web` 界面与现有 Rust/WASM 密码内核，并通过系统文件对话框读写用户选择的 `.opvault`（含本地文件夹与 iCloud Drive）。
+
+```bash
+# 开发调试（需已安装 Rust / Xcode Command Line Tools）
+pnpm build:wasm
+pnpm build:packages
+pnpm --filter @openpass/desktop dev
+
+# 本地打包 macOS .app 与 .dmg
+pnpm --filter @openpass/desktop build:mac
+```
+
+产物位于 `target/release/bundle/macos/OpenPass.app` 与 `target/release/bundle/dmg/`。也可在 GitHub Actions 的 `desktop-macos` 任务中下载 `OpenPass-macos-dmg` 产物。
+
+在 Finder 中双击 `.opvault`，或使用「打开方式 → OpenPass」即可进入解锁流程。当前 CI 产出为未签名构建：若 Gatekeeper 提示无法打开，请右键应用选择「打开」，或执行：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/OpenPass.app
 ```
 
 ### 本地加载浏览器扩展（Chrome / Edge / Brave）

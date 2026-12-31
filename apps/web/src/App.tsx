@@ -20,6 +20,15 @@ import {
   mergeVaultPayloads,
   serializeEnvelopeForSync,
 } from "./lib/file-sync";
+import {
+  currentDesktopVaultFileName,
+  isDesktopApp,
+  listenForDesktopVaultOpen,
+  pickAndOpenDesktopVault,
+  saveCurrentDesktopVault,
+  takePendingDesktopVault,
+  type DesktopOpenedVault,
+} from "./lib/desktop";
 import { TotpBadge } from "./components/TotpBadge";
 import { ItemModal } from "./components/ItemModal";
 import { ImportExportModal } from "./components/ImportExportModal";
@@ -52,6 +61,8 @@ export function App() {
   const [editingItem, setEditingItem] = useState<VaultItem | null | undefined>(undefined);
   const [showImportExport, setShowImportExport] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [desktopFileName, setDesktopFileName] = useState<string | null>(null);
+  const desktopApp = isDesktopApp();
 
   const [clipboardNotice, setClipboardNotice] = useState<{
     label: string;
@@ -145,8 +156,13 @@ export function App() {
       saveEncryptedEnvelope(updated.envelope);
       setStoredEnvelope(updated.envelope);
       setSession(updated);
+      if (desktopApp) {
+        void saveCurrentDesktopVault(serializeEnvelopeForSync(updated.envelope)).catch(() => {
+          // Native file write is best-effort after local ciphertext persistence.
+        });
+      }
     },
-    [session]
+    [session, desktopApp]
   );
 
   const handleCreateVault = async (e: React.FormEvent) => {
@@ -170,6 +186,9 @@ export function App() {
       saveEncryptedEnvelope(created.envelope);
       setStoredEnvelope(created.envelope);
       setSession(created);
+      if (desktopApp) {
+        void saveCurrentDesktopVault(serializeEnvelopeForSync(created.envelope)).catch(() => {});
+      }
       setFreshRecoveryKey(recoveryKey ?? null);
       setMasterPassword("");
       setConfirmPassword("");
@@ -215,6 +234,65 @@ export function App() {
     }
   };
 
+  const applyOpenedVaultContents = useCallback((raw: string, fileName?: string) => {
+    if (raw.length > MAX_VAULT_FILE_BYTES) {
+      throw new Error("密码库文件超过大小上限");
+    }
+    const parsed = validateEnvelopeStructure(JSON.parse(raw));
+    saveEncryptedEnvelope(parsed);
+    setStoredEnvelope(parsed);
+    setAuthMode("unlock");
+    if (fileName) setDesktopFileName(fileName);
+    setSession((prev) => {
+      defaultVaultEngine.lockSession(prev);
+      return null;
+    });
+    setMasterPassword("");
+    setRecoveryKeyInput("");
+  }, []);
+
+  const applyDesktopOpenedVault = useCallback(
+    (opened: DesktopOpenedVault) => {
+      try {
+        setAuthError(null);
+        applyOpenedVaultContents(opened.contents, opened.file_name);
+      } catch (err) {
+        setAuthError(err instanceof Error ? err.message : "无效的 .opvault 文件");
+      }
+    },
+    [applyOpenedVaultContents]
+  );
+
+  useEffect(() => {
+    if (!desktopApp) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      try {
+        const pending = await takePendingDesktopVault();
+        if (!cancelled && pending) applyDesktopOpenedVault(pending);
+        const currentName = await currentDesktopVaultFileName();
+        if (!cancelled && currentName) setDesktopFileName(currentName);
+        unlisten = await listenForDesktopVaultOpen(
+          (opened) => {
+            if (!cancelled) applyDesktopOpenedVault(opened);
+          },
+          (message) => {
+            if (!cancelled) setAuthError(message);
+          }
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setAuthError(err instanceof Error ? err.message : "无法读取已打开的密码库文件");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [desktopApp, applyDesktopOpenedVault]);
+
   const handleLoadVaultFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -223,12 +301,19 @@ export function App() {
       if (file.size > MAX_VAULT_FILE_BYTES) {
         throw new Error("密码库文件超过大小上限");
       }
-      const parsed = validateEnvelopeStructure(JSON.parse(await file.text()));
-      saveEncryptedEnvelope(parsed);
-      setStoredEnvelope(parsed);
-      setAuthMode("unlock");
+      applyOpenedVaultContents(await file.text(), file.name);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "无效的 .opvault 文件");
+    }
+  };
+
+  const handleDesktopOpenVault = async () => {
+    setAuthError(null);
+    try {
+      const opened = await pickAndOpenDesktopVault();
+      if (opened) applyDesktopOpenedVault(opened);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "无法打开 .opvault 文件");
     }
   };
 
@@ -411,9 +496,20 @@ export function App() {
 
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
             <label className="muted" style={{ display: "block", marginBottom: 6 }}>
-              或加载已有的 `.opvault` 加密文件（来自 iCloud / WebDAV / Git）：
+              或加载已有的 `.opvault` 加密文件（来自本地文件夹 / iCloud Drive / WebDAV / Git）：
             </label>
-            <input type="file" accept=".opvault,.json" onChange={(e) => void handleLoadVaultFile(e)} />
+            {desktopFileName && (
+              <div className="muted" style={{ marginBottom: 8 }}>
+                当前文件：{desktopFileName}
+              </div>
+            )}
+            {desktopApp ? (
+              <button type="button" className="btn" onClick={() => void handleDesktopOpenVault()}>
+                打开 .opvault 文件…
+              </button>
+            ) : (
+              <input type="file" accept=".opvault,.json" onChange={(e) => void handleLoadVaultFile(e)} />
+            )}
           </div>
         </div>
       </div>
@@ -427,7 +523,10 @@ export function App() {
           <div className="brand-badge">OP</div>
           <div>
             <div style={{ fontWeight: 700 }}>{session.payload.name}</div>
-            <div className="muted">v{session.envelope.revision} · 离线就绪</div>
+            <div className="muted">
+              v{session.envelope.revision} · 离线就绪
+              {desktopFileName ? ` · ${desktopFileName}` : ""}
+            </div>
           </div>
         </div>
 
@@ -457,15 +556,49 @@ export function App() {
           <button type="button" className="btn" onClick={() => setShowImportExport(true)}>
             导入 / 导出 / 备份
           </button>
-          <label className="btn" style={{ textAlign: "center" }}>
-            合并远端 .opvault
-            <input
-              type="file"
-              accept=".opvault,.json"
-              style={{ display: "none" }}
-              onChange={(e) => void handleMergeRemoteVault(e)}
-            />
-          </label>
+          {desktopApp ? (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const opened = await pickAndOpenDesktopVault();
+                    if (!opened || !session) return;
+                    if (opened.contents.length > MAX_VAULT_FILE_BYTES) {
+                      throw new Error("密码库文件超过大小上限");
+                    }
+                    const remoteEnv = validateEnvelopeStructure(JSON.parse(opened.contents));
+                    const pw = window.prompt("请输入待合并 .opvault 文件的主密码：");
+                    if (!pw) return;
+                    const remoteSession = await defaultVaultEngine.unlockVault(remoteEnv, pw);
+                    const { merged, conflicts } = mergeVaultPayloads(session.payload, remoteSession.payload);
+                    defaultVaultEngine.lockSession(remoteSession);
+                    await persistSessionPayload(merged.items);
+                    setSyncNotice(
+                      conflicts > 0
+                        ? `合并完成：发现 ${conflicts} 处并发编辑，已自动保留冲突副本（标签 sync-conflict）`
+                        : `合并完成：共 ${merged.items.filter((i) => !i.deleted_at).length} 条凭据，零冲突`
+                    );
+                  } catch (err) {
+                    setSyncNotice(`合并失败: ${err instanceof Error ? err.message : String(err)}`);
+                  }
+                })();
+              }}
+            >
+              合并远端 .opvault
+            </button>
+          ) : (
+            <label className="btn" style={{ textAlign: "center" }}>
+              合并远端 .opvault
+              <input
+                type="file"
+                accept=".opvault,.json"
+                style={{ display: "none" }}
+                onChange={(e) => void handleMergeRemoteVault(e)}
+              />
+            </label>
+          )}
           <div className="muted" style={{ fontSize: 12 }}>
             自动锁定：
             <select

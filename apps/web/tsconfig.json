@@ -10,7 +10,8 @@
     "noEmit": true,
     "types": [
       "vite/client"
-    ]
+    ],
+    "skipLibCheck": true
   },
   "include": [
     "src",

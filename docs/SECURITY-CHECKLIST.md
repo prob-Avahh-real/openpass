@@ -26,10 +26,18 @@
 - [x] 扩展消息校验发送方；匹配列表脱敏；填充仅主框架且校验当前 Origin。
 - [x] 公共 HTTP 源与 `github.io` 等公共后缀跨租户填充被拒绝。
 
+## macOS 桌面应用（Tauri v2）
+- [x] 桌面壳复用 `apps/web` 与 WASM 内核；独立 Web/PWA 与扩展构建保持可用。
+- [x] 严格 CSP（含 `wasm-unsafe-eval`，IPC 仅 `ipc:` / `ipc.localhost`）；capability 仅授予主窗口核心事件/窗口权限。
+- [x] 不授予前端任意文件系统权限；打开/保存仅限用户选择或系统关联打开的 `.opvault` 路径。
+- [x] 打开与保存前校验文件大小、扩展名与 `openpass.vault` v1 信封；只持久化密文。
+- [x] Finder /「打开方式」通过 `RunEvent::Opened` 与启动参数把文件送入解锁流程。
+
 ## CI
 - [x] `cargo fmt --check`、`cargo clippy -D warnings`、`cargo test --workspace`
 - [x] `cargo audit` / `pnpm audit --prod --audit-level=high`
 - [x] WASM 构建、`test-wasm.mjs`、TypeScript typecheck / test / build
+- [x] macOS `desktop-macos` 任务构建 Tauri `.app` / `.dmg` 并上传 Actions 产物
 
 ## 仍需人工或外部完成
 - [ ] 独立第三方安全审计（密码学实现、WASM 边界、浏览器扩展、同步适配器）。**尚未进行，不得声称已完成。**
