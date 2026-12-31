@@ -91,7 +91,7 @@ jobs:
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
           APPLE_SIGNING_IDENTITY: "-"
-        run: pnpm --filter @openpass/desktop build:mac -- --no-sign
+        run: pnpm --filter @openpass/desktop build:mac
       - name: Upload macOS DMG
         uses: actions/upload-artifact@v4
         with:

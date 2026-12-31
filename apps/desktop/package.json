@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tauri dev",
     "tauri": "tauri",
-    "build:mac": "tauri build --bundles app,dmg",
+    "build:mac": "tauri build --bundles app,dmg --no-sign",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
