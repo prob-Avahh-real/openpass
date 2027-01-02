@@ -26,6 +26,7 @@
 - 浏览器扩展 Service Worker 可被随时终止，内存会话会丢失（表现为锁定），这是可接受的安全默认。
 - CSP 无法替代对 XSS 的代码审计；PWA Service Worker 会缓存同源静态资源，但不得缓存解密后的库。
 - `frame-ancestors` 写在 HTML meta CSP 中会被浏览器忽略，真正的点击劫持防护需要由托管方通过 HTTP 响应头下发 CSP。
+- macOS 桌面壳（Tauri v2 / WKWebView）沿用同一套 WASM 内核与严格 CSP；前端仅能调用最小 IPC 命令。`.opvault` 读写限制在用户通过系统对话框或 Finder 打开的路径，Rust 侧校验扩展名、大小上限与信封格式，只落盘密文。桌面端不注册 Service Worker，避免额外缓存面。
 
 ## 4. 明确不在当前防御范围内的威胁
 - 已被 root / 植入键盘记录器或内存读取木马的受控终端操作系统。

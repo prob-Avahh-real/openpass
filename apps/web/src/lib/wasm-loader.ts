@@ -72,7 +72,8 @@ export function loadVaultWasm(): Promise<VaultWasmApi> {
       if (isNode) {
         await loadWasmInNode();
       } else {
-        await initWasm({ module_or_path: "/vault_wasm_bg.wasm" });
+        const wasmUrl = new URL("vault_wasm_bg.wasm", window.location.href).href;
+        await initWasm({ module_or_path: wasmUrl });
       }
       return api;
     })().catch((err) => {

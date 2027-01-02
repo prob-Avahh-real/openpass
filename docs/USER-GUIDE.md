@@ -6,7 +6,7 @@ OpenPass 是一款**零知识、本地优先（Local-first）、永久免费、�
 
 ## 1. 快速上手
 
-1. **创建密码库（Vault）**：打开 OpenPass Web/PWA 或浏览器扩展，设置一条高强度**主密码（Master Password）**。
+1. **创建密码库（Vault）**：打开 OpenPass Web/PWA、macOS 桌面应用或浏览器扩展，设置一条高强度**主密码（Master Password）**。
 2. **立即保存恢复码（Recovery Key）**：
    - OpenPass 采用零知识加密，没有任何服务器保存你的主密码，**一旦遗忘主密码且没有恢复码，数据无法找回**。
    - 创建时系统会生成一个独立密钥槽的恢复码，请打印或抄写在离线纸质介质上妥善保管。
@@ -36,6 +36,13 @@ OpenPass 不依赖收费中心化服务器，你的加密文件（`.opvault`）�
 - **内置密码生成器**：支持自定义长度与字符集，更新密码时自动归档旧密码到 `password_history`。
 - **内置 TOTP/HOTP（替代 Authy）**：支持将 2FA 密钥直接绑定到登录条目，或作为独立 2FA 条目管理；界面实时显示 30 秒倒计时与一键复制。
 - **全端离线 PWA**：在手机或桌面浏览器中「添加到主屏幕 / 安装应用」后，即使断网也能解锁查看全部密码与实时生成 2FA 验证码。
+
+### macOS 桌面应用
+- 安装 `OpenPass.app`（或从 `.dmg` 拖入「应用程序」）后，可像普通 Mac 应用一样启动。
+- 在 Finder 中双击 `.opvault` 文件，或通过「打开方式 → OpenPass」，应用会载入该加密库并进入主密码解锁流程；应用已在运行时再次打开文件也会切换到该库。
+- 使用「打开 .opvault 文件…」可通过系统对话框选择本地文件夹或 iCloud Drive 中的密码库；保存与导出同样走系统保存对话框，避免 WKWebView 文件系统限制。
+- 本地构建：`pnpm --filter @openpass/desktop build:mac`。GitHub Actions 的 `desktop-macos` 任务会上传 `OpenPass-macos-dmg`。
+- 未签名构建若被 Gatekeeper 拦截：在 Finder 中右键 `OpenPass.app` 选择「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/OpenPass.app`。
 
 ### 浏览器扩展（Chrome / Edge / Brave MV3）
 - 与 Web/PWA 共享同一套 Rust/WASM 加密内核。

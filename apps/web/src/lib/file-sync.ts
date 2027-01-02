@@ -1,10 +1,16 @@
 import type { VaultItem, VaultPayload } from "@openpass/importers";
 import type { VaultEnvelope } from "./vault-engine";
+import { isDesktopApp, pickAndSaveDesktopExport, pickAndSaveDesktopVault } from "./desktop";
 
 /**
  * Trigger browser download for an encrypted `.opvault` file or Emergency Kit text.
+ * On the native desktop shell, use a user-scoped save dialog instead of WKWebView downloads.
  */
 export function downloadTextFile(filename: string, content: string, mime = "application/json"): void {
+  if (isDesktopApp()) {
+    void exportTextFile(filename, content);
+    return;
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -14,6 +20,18 @@ export function downloadTextFile(filename: string, content: string, mime = "appl
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function exportTextFile(filename: string, content: string): Promise<void> {
+  if (isDesktopApp()) {
+    if (filename.toLowerCase().endsWith(".opvault")) {
+      await pickAndSaveDesktopVault(content, filename);
+      return;
+    }
+    await pickAndSaveDesktopExport(content, filename);
+    return;
+  }
+  downloadTextFile(filename, content);
 }
 
 export function buildEmergencyKitText(params: {

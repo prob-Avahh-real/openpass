@@ -15,7 +15,8 @@
     "@openpass/importers": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@openpass/sync-adapters": "workspace:*"
+    "@openpass/sync-adapters": "workspace:*",
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

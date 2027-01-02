@@ -1,0 +1,17 @@
+{
+  "name": "@openpass/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenPass native desktop shell (Tauri v2) for macOS .app / .dmg delivery",
+  "scripts": {
+    "dev": "tauri dev",
+    "tauri": "tauri",
+    "build:mac": "tauri build --bundles app,dmg --no-sign",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

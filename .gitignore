@@ -13,6 +13,8 @@ crates/vault-wasm/pkg/
 dist/
 build/
 .vite/
+apps/desktop/src-tauri/gen/
+dist-macos/
 
 # Test & coverage
 coverage/
